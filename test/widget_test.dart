@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,21 +12,29 @@ void main() {
 
   setUp(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(_channel, (call) async {
-        if (call.method == 'getInstalledApps') {
-          return <Map<String, Object>>[
-            <String, Object>{'name': 'Camera', 'packageName': 'com.example.camera', 'icon': Uint8List(0)},
-            <String, Object>{'name': 'Gallery', 'packageName': 'com.example.gallery', 'icon': Uint8List(0)},
-          ];
-        }
-        if (call.method == 'pickFiles') return <Map<String, Object>>[];
-        return null;
-      });
+        .setMockMethodCallHandler(_channel, (call) async {
+      if (call.method == 'getInstalledApps') {
+        return <Map<String, Object>>[
+          <String, Object>{
+            'name': 'Camera',
+            'packageName': 'com.example.camera',
+            'icon': Uint8List(0),
+          },
+          <String, Object>{
+            'name': 'Gallery',
+            'packageName': 'com.example.gallery',
+            'icon': Uint8List(0),
+          },
+        ];
+      }
+      if (call.method == 'pickFiles') return <Map<String, Object>>[];
+      return null;
+    });
   });
 
   tearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(_channel, null);
+        .setMockMethodCallHandler(_channel, null);
   });
 
   testWidgets('opens to an installed apps grid', (tester) async {
@@ -38,18 +48,21 @@ void main() {
     expect(find.byType(GridView), findsOneWidget);
   });
 
-  testWidgets('opens the Files screen from bottom navigation', (tester) async {
+  testWidgets('opens the Files screen from bottom navigation',
+      (tester) async {
     await tester.pumpWidget(const SuperSendApp());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Files'));
     await tester.pumpAndSettle();
 
     expect(find.text('Browse your files'), findsOneWidget);
-    expect(find.text('Select files'), findsOneWidget);
+    expect(find.text('Choose folder'), findsOneWidget);
+    expect(find.text('Pick individual files'), findsOneWidget);
     expect(find.text('No files added yet'), findsOneWidget);
   });
 
-  testWidgets('Profile and Settings are available in bottom navigation', (tester) async {
+  testWidgets('Profile and Settings are available in bottom navigation',
+      (tester) async {
     await tester.pumpWidget(const SuperSendApp());
     await tester.pumpAndSettle();
 
@@ -59,10 +72,11 @@ void main() {
 
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
-    expect(find.text('Version 0.1.0'), findsOneWidget);
+    expect(find.text('Version 0.1.1'), findsOneWidget);
   });
 
-  testWidgets('uses pull to refresh without a top bar refresh action', (tester) async {
+  testWidgets('uses pull to refresh without a top bar refresh action',
+      (tester) async {
     await tester.pumpWidget(const SuperSendApp());
     await tester.pumpAndSettle();
 
@@ -82,21 +96,28 @@ void main() {
   testWidgets('can open the native file picker', (tester) async {
     var called = false;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(_channel, (call) async {
-        if (call.method == 'getInstalledApps') return <Map<String, Object>>[];
-        if (call.method == 'pickFiles') {
-          called = true;
-          return <Map<String, Object>>[
-            <String, Object>{'name': 'notes.pdf', 'uri': 'content://test/notes', 'size': 2048, 'mimeType': 'application/pdf'},
-          ];
-        }
-        return null;
-      });
+        .setMockMethodCallHandler(_channel, (call) async {
+      if (call.method == 'getInstalledApps') {
+        return <Map<String, Object>>[];
+      }
+      if (call.method == 'pickFiles') {
+        called = true;
+        return <Map<String, Object>>[
+          <String, Object>{
+            'name': 'notes.pdf',
+            'uri': 'content://test/notes',
+            'size': 2048,
+            'mimeType': 'application/pdf',
+          },
+        ];
+      }
+      return null;
+    });
     await tester.pumpWidget(const SuperSendApp());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Files'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Select files'));
+    await tester.tap(find.text('Pick individual files'));
     await tester.pumpAndSettle();
 
     expect(called, isTrue);

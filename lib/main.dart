@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'transfer_sheet.dart';
 
 const _accent = Color(0xFFFF784F);
 const _background = Color(0xFF101114);
@@ -141,7 +142,13 @@ class _MainShellState extends State<MainShell> {
     if (!_selectedFiles.add(uri)) _selectedFiles.remove(uri);
   });
 
-  void _shareNotice(int count, String kind) => _notice('$count $kind selected. Device-to-device transfer is coming soon.');
+  void _startFileTransfer() {
+    final files = _files.where((file) => _selectedFiles.contains(file.uri))
+      .map((file) => <String, String>{'name': file.name, 'uri': file.uri}).toList();
+    if (files.isEmpty) return;
+    showModalBottomSheet<void>(context: context, isScrollControlled: true,
+      backgroundColor: _background, builder: (_) => TransferSheet(files: files));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -207,7 +214,7 @@ class _MainShellState extends State<MainShell> {
         const SizedBox(height: 22),
         const Text('About', style: TextStyle(color: _muted, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1)),
         const SizedBox(height: 10),
-        _infoTile(Icons.send_rounded, 'Super Send', 'Version 0.0.8'),
+        _infoTile(Icons.send_rounded, 'Super Send', 'Version 0.0.9'),
       ],
     );
   }
@@ -282,7 +289,7 @@ class _MainShellState extends State<MainShell> {
                 ),
               ),
       ),
-      if (_selectedApps.isNotEmpty) _bottomAction('Share ${_selectedApps.length} apps', () => _shareNotice(_selectedApps.length, 'apps')),
+      if (_selectedApps.isNotEmpty) _bottomAction('Share ${_selectedApps.length} apps', () => _notice('App package sharing will be added in a future update.')),
     ]);
   }
 
@@ -344,7 +351,7 @@ class _MainShellState extends State<MainShell> {
               );
             },
           )),
-      if (_selectedFiles.isNotEmpty) _bottomAction('Share ${_selectedFiles.length} files', () => _shareNotice(_selectedFiles.length, 'files')),
+      if (_selectedFiles.isNotEmpty) _bottomAction('Send ${_selectedFiles.length} files', _startFileTransfer),
     ]);
   }
 

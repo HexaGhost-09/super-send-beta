@@ -1,5 +1,7 @@
 package com.supersend.app
 
+import android.Manifest
+import android.content.ContentValues
 import android.content.Intent
 import android.database.Cursor
 import android.graphics.Bitmap
@@ -9,17 +11,38 @@ import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
+import android.provider.MediaStore
 import android.provider.OpenableColumns
+import android.webkit.MimeTypeMap
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
+import com.google.android.gms.nearby.Nearby
+import com.google.android.gms.nearby.connection.*
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
-import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileOutputStream
+import java.util.concurrent.ConcurrentHashMap
 
 class MainActivity : FlutterActivity() {
     private val channelName = "com.supersend.app/platform"
+    private val serviceId = "com.supersend.app"
     private var pendingFileResult: MethodChannel.Result? = null
     private val pickFilesRequest = 4207
+    private val nearbyPermissionRequest = 4208
+    private var permissionAction: (() -> Unit)? = null
+    private var permissionResult: MethodChannel.Result? = null
+    private var eventSink: EventChannel.EventSink? = null
+    private val incomingPayloads = ConcurrentHashMap<Long, Payload>()
+    private val outgoingDescriptors = ConcurrentHashMap<Long, android.os.ParcelFileDescriptor>()
+    private val connectedEndpoints = ConcurrentHashMap.newKeySet<String>()
+    private val connectionsClient by lazy { Nearby.getConnectionsClient(this) }
+
+    private fun emit(event: Map<String, Any?>) { runOnUiThread { eventSink?.success(event) } }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -34,35 +57,182 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
-            .setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "getInstalledApps" -> try {
-                        result.success(loadLaunchableApps())
-                    } catch (exception: Exception) {
-                        result.error("APP_QUERY_FAILED", exception.message, null)
-                    }
-                    "pickFiles" -> {
-                        if (pendingFileResult != null) {
-                            result.error("PICKER_BUSY", "A file picker is already open", null)
-                        } else {
-                            pendingFileResult = result
-                            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                                addCategory(Intent.CATEGORY_OPENABLE)
-                                type = "*/*"
-                                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-                            }
-                            try {
-                                startActivityForResult(intent, pickFilesRequest)
-                            } catch (exception: Exception) {
-                                pendingFileResult = null
-                                result.error("PICKER_UNAVAILABLE", exception.message, null)
-                            }
-                        }
-                    }
-                    else -> result.notImplemented()
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "getInstalledApps" -> try { result.success(loadLaunchableApps()) } catch (e: Exception) { result.error("APP_QUERY_FAILED", e.message, null) }
+                "pickFiles" -> openFilePicker(result)
+                "startReceiving" -> withNearbyPermissions(result) {
+                    connectionsClient.startAdvertising(Build.MODEL ?: "Android", serviceId, connectionCallback,
+                        AdvertisingOptions.Builder().setStrategy(Strategy.P2P_POINT_TO_POINT).build())
+                        .addOnSuccessListener { result.success(true) }.addOnFailureListener { result.error("ADVERTISE_FAILED", it.localizedMessage, null) }
                 }
+                "startDiscovery" -> withNearbyPermissions(result) {
+                    connectionsClient.startDiscovery(serviceId, discoveryCallback,
+                        DiscoveryOptions.Builder().setStrategy(Strategy.P2P_POINT_TO_POINT).build())
+                        .addOnSuccessListener { result.success(true) }.addOnFailureListener { result.error("DISCOVERY_FAILED", it.localizedMessage, null) }
+                }
+                "connect" -> {
+                    val id = call.argument<String>("endpointId")
+                    if (id.isNullOrBlank()) result.error("INVALID_DEVICE", "Missing device identifier", null)
+                    else connectionsClient.requestConnection(Build.MODEL ?: "Android", id, connectionCallback)
+                        .addOnSuccessListener { result.success(true) }.addOnFailureListener { result.error("CONNECT_FAILED", it.localizedMessage, null) }
+                }
+                "acceptConnection" -> {
+                    val id = call.argument<String>("endpointId")
+                    if (id.isNullOrBlank()) result.error("INVALID_DEVICE", "Missing device identifier", null)
+                    else connectionsClient.acceptConnection(id, payloadCallback).addOnSuccessListener { result.success(true) }
+                        .addOnFailureListener { result.error("ACCEPT_FAILED", it.localizedMessage, null) }
+                }
+                "rejectConnection" -> {
+                    val id = call.argument<String>("endpointId")
+                    if (id.isNullOrBlank()) result.error("INVALID_DEVICE", "Missing device identifier", null)
+                    else connectionsClient.rejectConnection(id).addOnSuccessListener { result.success(true) }
+                        .addOnFailureListener { result.error("REJECT_FAILED", it.localizedMessage, null) }
+                }
+                "sendFiles" -> sendFiles(call, result)
+                "stopNearby" -> { connectionsClient.stopAdvertising(); connectionsClient.stopDiscovery(); result.success(true) }
+                else -> result.notImplemented()
             }
+        }
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, "com.supersend.app/transfer_events")
+            .setStreamHandler(object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) { eventSink = events }
+                override fun onCancel(arguments: Any?) { eventSink = null }
+            })
+    }
+
+    private fun openFilePicker(result: MethodChannel.Result) {
+        if (pendingFileResult != null) { result.error("PICKER_BUSY", "A file picker is already open", null); return }
+        pendingFileResult = result
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "*/*"; putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true) }
+        try { startActivityForResult(intent, pickFilesRequest) } catch (e: Exception) { pendingFileResult = null; result.error("PICKER_UNAVAILABLE", e.message, null) }
+    }
+
+    private fun withNearbyPermissions(result: MethodChannel.Result, action: () -> Unit) {
+        val required = when {
+            Build.VERSION.SDK_INT >= 33 -> arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE, Manifest.permission.NEARBY_WIFI_DEVICES)
+            Build.VERSION.SDK_INT >= 31 -> arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE)
+            else -> arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+        }
+        val missing = required.filter { ContextCompat.checkSelfPermission(this, it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
+        if (missing.isEmpty()) action()
+        else if (permissionResult != null) result.error("PERMISSION_BUSY", "A nearby permission request is already active", null)
+        else { permissionAction = action; permissionResult = result; ActivityCompat.requestPermissions(this, missing.toTypedArray(), nearbyPermissionRequest) }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != nearbyPermissionRequest) return
+        val result = permissionResult
+        val action = permissionAction
+        permissionResult = null; permissionAction = null
+        if (grantResults.isNotEmpty() && grantResults.all { it == android.content.pm.PackageManager.PERMISSION_GRANTED }) action?.invoke()
+        else result?.error("PERMISSION_DENIED", "Nearby device permissions are required.", null)
+    }
+
+    private val discoveryCallback = object : EndpointDiscoveryCallback() {
+        override fun onEndpointFound(endpointId: String, info: DiscoveredEndpointInfo) { emit(mapOf("event" to "deviceFound", "endpointId" to endpointId, "name" to info.endpointName)) }
+        override fun onEndpointLost(endpointId: String) { emit(mapOf("event" to "deviceLost", "endpointId" to endpointId)) }
+    }
+
+    private val connectionCallback = object : ConnectionLifecycleCallback() {
+        override fun onConnectionInitiated(endpointId: String, info: ConnectionInfo) {
+            emit(mapOf("event" to "connectionRequest", "endpointId" to endpointId, "name" to info.endpointName, "digits" to info.authenticationDigits))
+        }
+        override fun onConnectionResult(endpointId: String, resolution: ConnectionResolution) {
+            if (resolution.status.statusCode == ConnectionsStatusCodes.STATUS_OK) {
+                connectedEndpoints.add(endpointId); emit(mapOf("event" to "connected", "endpointId" to endpointId))
+            } else emit(mapOf("event" to "error", "message" to "Connection failed. Please try again."))
+        }
+        override fun onDisconnected(endpointId: String) {
+            connectedEndpoints.remove(endpointId); emit(mapOf("event" to "disconnected", "endpointId" to endpointId))
+        }
+    }
+
+    private val payloadCallback = object : PayloadCallback() {
+        override fun onPayloadReceived(endpointId: String, payload: Payload) {
+            if (payload.type == Payload.Type.FILE) {
+                incomingPayloads[payload.id] = payload
+                emit(mapOf("event" to "payloadStarted", "payloadId" to payload.id, "name" to (payload.asFile()?.name ?: "File")))
+            }
+        }
+        override fun onPayloadTransferUpdate(endpointId: String, update: PayloadTransferUpdate) {
+            val incoming = incomingPayloads.containsKey(update.payloadId)
+            emit(mapOf("event" to "transferProgress", "direction" to if (incoming) "incoming" else "outgoing",
+                "payloadId" to update.payloadId, "bytesTransferred" to update.bytesTransferred, "totalBytes" to update.totalBytes, "status" to update.status))
+            when (update.status) {
+                PayloadTransferUpdate.Status.SUCCESS -> {
+                    val payload = incomingPayloads.remove(update.payloadId)
+                    if (payload != null) saveIncomingPayload(payload)
+                    outgoingDescriptors.remove(update.payloadId)?.close()
+                    if (!incoming) emit(mapOf("event" to "transferComplete", "payloadId" to update.payloadId))
+                }
+                PayloadTransferUpdate.Status.FAILURE -> {
+                    incomingPayloads.remove(update.payloadId)?.close(); outgoingDescriptors.remove(update.payloadId)?.close()
+                    emit(mapOf("event" to "error", "message" to "A file could not be transferred."))
+                }
+                PayloadTransferUpdate.Status.CANCELED -> { incomingPayloads.remove(update.payloadId)?.close(); outgoingDescriptors.remove(update.payloadId)?.close() }
+                else -> Unit
+            }
+        }
+    }
+
+    private fun sendFiles(call: io.flutter.plugin.common.MethodCall, result: MethodChannel.Result) {
+        val endpointId = call.argument<String>("endpointId")
+        val files = call.argument<List<Map<String, String>>>("files") ?: emptyList()
+        if (endpointId.isNullOrBlank() || !connectedEndpoints.contains(endpointId)) { result.error("NOT_CONNECTED", "Connect to a nearby device first.", null); return }
+        if (files.isEmpty()) { result.error("NO_FILES", "Select at least one file.", null); return }
+        try {
+            var count = 0
+            files.forEach { item ->
+                val name = item["name"] ?: "Shared-file"
+                val uri = Uri.parse(item["uri"] ?: throw IllegalArgumentException("Missing file URI"))
+                val descriptor = contentResolver.openFileDescriptor(uri, "r") ?: throw IllegalStateException("Cannot read $name")
+                val payload = Payload.fromFile(descriptor)
+                payload.setFileName(name)
+                outgoingDescriptors[payload.id] = descriptor
+                connectionsClient.sendPayload(endpointId, payload).addOnFailureListener {
+                    outgoingDescriptors.remove(payload.id)?.close()
+                    emit(mapOf("event" to "error", "message" to "Could not send $name: ${it.localizedMessage}"))
+                }
+                count++
+            }
+            result.success(count)
+        } catch (e: Exception) { result.error("SEND_FAILED", e.localizedMessage, null) }
+    }
+
+    private fun saveIncomingPayload(payload: Payload) {
+        Thread {
+            try {
+                val received = payload.asFile()
+                val input = contentResolver.openInputStream(received.uri) ?: throw IllegalStateException("Cannot open received file")
+                val name = received.name?.takeIf { it.isNotBlank() } ?: "Super-Send-file"
+                val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase()) ?: "application/octet-stream"
+                var savedUri: Uri?
+                input.use { source ->
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        val values = ContentValues().apply {
+                            put(MediaStore.Downloads.DISPLAY_NAME, name)
+                            put(MediaStore.Downloads.MIME_TYPE, mime)
+                            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Super Send")
+                        }
+                        savedUri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                        val destination = savedUri ?: throw IllegalStateException("Could not create destination file")
+                        contentResolver.openOutputStream(destination)?.use { source.copyTo(it) } ?: throw IllegalStateException("Could not write destination file")
+                    } else {
+                        val directory = File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "Super Send")
+                        directory.mkdirs()
+                        val destination = File(directory, name)
+                        FileOutputStream(destination).use { source.copyTo(it) }
+                        savedUri = Uri.fromFile(destination)
+                    }
+                }
+                payload.close()
+                emit(mapOf("event" to "fileReceived", "name" to name, "uri" to savedUri.toString()))
+            } catch (e: Exception) {
+                payload.close(); emit(mapOf("event" to "error", "message" to "Could not save received file: ${e.localizedMessage}"))
+            }
+        }.start()
     }
 
     @Deprecated("Deprecated in Java")
@@ -71,68 +241,42 @@ class MainActivity : FlutterActivity() {
         if (requestCode != pickFilesRequest) return
         val callback = pendingFileResult ?: return
         pendingFileResult = null
-        if (resultCode != RESULT_OK || data == null) {
-            callback.success(emptyList<Map<String, Any>>())
-            return
-        }
+        if (resultCode != RESULT_OK || data == null) { callback.success(emptyList<Map<String, Any>>()); return }
         try {
             val uris = mutableListOf<Uri>()
-            data.clipData?.let { clip ->
-                for (index in 0 until clip.itemCount) uris.add(clip.getItemAt(index).uri)
-            } ?: data.data?.let { uris.add(it) }
-            val files = uris.distinct().map { uri -> fileDetails(uri) }
-            callback.success(files)
-        } catch (exception: Exception) {
-            callback.error("FILE_READ_FAILED", exception.message, null)
-        }
+            data.clipData?.let { clip -> for (index in 0 until clip.itemCount) uris.add(clip.getItemAt(index).uri) } ?: data.data?.let { uris.add(it) }
+            callback.success(uris.distinct().map { fileDetails(it) })
+        } catch (e: Exception) { callback.error("FILE_READ_FAILED", e.message, null) }
     }
 
     private fun fileDetails(uri: Uri): Map<String, Any> {
-        var name = uri.lastPathSegment ?: "File"
-        var size = 0L
+        var name = uri.lastPathSegment ?: "File"; var size = 0L
         val cursor: Cursor? = contentResolver.query(uri, null, null, null, null)
-        cursor?.use {
-            val nameIndex = it.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-            val sizeIndex = it.getColumnIndex(OpenableColumns.SIZE)
-            if (it.moveToFirst()) {
-                if (nameIndex >= 0) name = it.getString(nameIndex) ?: name
-                if (sizeIndex >= 0 && !it.isNull(sizeIndex)) size = it.getLong(sizeIndex)
-            }
-        }
-        return mapOf(
-            "name" to name,
-            "uri" to uri.toString(),
-            "size" to size,
-            "mimeType" to (contentResolver.getType(uri) ?: "application/octet-stream"),
-        )
+        cursor?.use { val n = it.getColumnIndex(OpenableColumns.DISPLAY_NAME); val s = it.getColumnIndex(OpenableColumns.SIZE)
+            if (it.moveToFirst()) { if (n >= 0) name = it.getString(n) ?: name; if (s >= 0 && !it.isNull(s)) size = it.getLong(s) } }
+        return mapOf("name" to name, "uri" to uri.toString(), "size" to size, "mimeType" to (contentResolver.getType(uri) ?: "application/octet-stream"))
     }
 
     @Suppress("DEPRECATION")
     private fun loadLaunchableApps(): List<Map<String, Any>> {
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        val activities = packageManager.queryIntentActivities(intent, 0)
-        return activities
-            .filter { it.activityInfo.packageName != packageName }
-            .distinctBy { it.activityInfo.packageName }
-            .mapNotNull { info ->
-                try {
-                    mapOf(
-                        "name" to info.loadLabel(packageManager).toString(),
-                        "packageName" to info.activityInfo.packageName,
-                        "icon" to drawableToBytes(info.loadIcon(packageManager)),
-                    )
-                } catch (_: Exception) { null }
-            }
-            .sortedBy { it["name"].toString().lowercase() }
+        return packageManager.queryIntentActivities(intent, 0).filter { it.activityInfo.packageName != packageName }
+            .distinctBy { it.activityInfo.packageName }.mapNotNull { info ->
+                try { mapOf("name" to info.loadLabel(packageManager).toString(), "packageName" to info.activityInfo.packageName, "icon" to drawableToBytes(info.loadIcon(packageManager))) }
+                catch (_: Exception) { null }
+            }.sortedBy { it["name"].toString().lowercase() }
     }
 
     private fun drawableToBytes(drawable: Drawable): ByteArray {
         val bitmap = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
-        drawable.setBounds(0, 0, 96, 96)
-        drawable.draw(Canvas(bitmap))
-        val output = ByteArrayOutputStream()
-        bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
-        bitmap.recycle()
+        drawable.setBounds(0, 0, 96, 96); drawable.draw(Canvas(bitmap))
+        val output = java.io.ByteArrayOutputStream(); bitmap.compress(Bitmap.CompressFormat.PNG, 100, output); bitmap.recycle()
         return output.toByteArray()
+    }
+
+    override fun onDestroy() {
+        connectionsClient.stopAdvertising(); connectionsClient.stopDiscovery(); connectionsClient.stopAllEndpoints()
+        outgoingDescriptors.values.forEach { it.close() }
+        super.onDestroy()
     }
 }

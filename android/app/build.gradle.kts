@@ -4,6 +4,10 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+dependencies {
+    implementation("com.google.android.gms:play-services-nearby:19.3.0")
+}
+
 android {
     namespace = "com.supersend.app"
     compileSdk = flutter.compileSdkVersion

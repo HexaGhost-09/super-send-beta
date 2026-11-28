@@ -145,21 +145,20 @@ class _MainShellState extends State<MainShell> {
 
   @override
   Widget build(BuildContext context) {
-    final isApps = _tab == 0;
+    final titles = ['Apps', 'Files', 'Profile', 'Settings'];
+    final Widget page = switch (_tab) {
+      0 => _buildApps(),
+      1 => _buildFiles(),
+      2 => _buildProfile(),
+      _ => _buildSettings(),
+    };
     return Scaffold(
       extendBody: true,
       appBar: AppBar(
         titleSpacing: 20,
-        title: Text(isApps ? 'Apps' : 'Files', style: const TextStyle(fontWeight: FontWeight.w700)),
-        actions: [
-          if (isApps) IconButton(tooltip: 'Refresh apps', onPressed: _loadingApps ? null : _loadApps, icon: const Icon(Icons.refresh_rounded)),
-          const SizedBox(width: 8),
-        ],
+        title: Text(titles[_tab], style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
-      body: SafeArea(
-        top: false,
-        child: isApps ? _buildApps() : _buildFiles(),
-      ),
+      body: SafeArea(top: false, child: page),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (index) => setState(() => _tab = index),
@@ -168,10 +167,60 @@ class _MainShellState extends State<MainShell> {
         destinations: const [
           NavigationDestination(icon: Icon(Icons.apps_rounded), selectedIcon: Icon(Icons.apps_rounded, color: _accent), label: 'Apps'),
           NavigationDestination(icon: Icon(Icons.folder_outlined), selectedIcon: Icon(Icons.folder_rounded, color: _accent), label: 'Files'),
+          NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded, color: _accent), label: 'Profile'),
+          NavigationDestination(icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings_rounded, color: _accent), label: 'Settings'),
         ],
       ),
     );
   }
+
+  Widget _buildProfile() {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(22),
+          decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(22)),
+          child: const Column(children: [
+            CircleAvatar(radius: 34, backgroundColor: Color(0x33FF784F), child: Icon(Icons.person_rounded, color: _accent, size: 34)),
+            SizedBox(height: 14),
+            Text('Local profile', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            SizedBox(height: 5),
+            Text('Your device profile', style: TextStyle(color: _muted, fontSize: 13)),
+          ]),
+        ),
+        const SizedBox(height: 18),
+        _infoTile(Icons.phone_android_rounded, 'Device', 'This device'),
+        _infoTile(Icons.cloud_off_rounded, 'Account', 'No account connected'),
+      ],
+    );
+  }
+
+  Widget _buildSettings() {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+      children: [
+        const Text('Preferences', style: TextStyle(color: _muted, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1)),
+        const SizedBox(height: 10),
+        _infoTile(Icons.palette_outlined, 'Appearance', 'Dark theme'),
+        _infoTile(Icons.language_rounded, 'Language', 'System default'),
+        const SizedBox(height: 22),
+        const Text('About', style: TextStyle(color: _muted, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1)),
+        const SizedBox(height: 10),
+        _infoTile(Icons.send_rounded, 'Super Send', 'Version 0.0.8'),
+      ],
+    );
+  }
+
+  Widget _infoTile(IconData icon, String title, String subtitle) => Container(
+    margin: const EdgeInsets.only(bottom: 10),
+    decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(16)),
+    child: ListTile(
+      leading: Icon(icon, color: _accent),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+      subtitle: Text(subtitle, style: const TextStyle(color: _muted, fontSize: 12)),
+    ),
+  );
 
   Widget _buildApps() {
     final apps = _filteredApps;

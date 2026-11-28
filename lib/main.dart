@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'transfer_sheet.dart';
 
 const _accent = Color(0xFFFF784F);
@@ -11,40 +12,91 @@ const _background = Color(0xFF101114);
 const _surface = Color(0xFF1B1D22);
 const _muted = Color(0xFF9A9CA5);
 const _channel = MethodChannel('com.supersend.app/platform');
-const _appVersion = '0.1.3';
+const _appVersion = '0.1.4';
 const _repositoryUrl = 'https://github.com/HexaGhost-09/super-send-beta';
 const _latestReleaseApi = 'https://api.github.com/repos/HexaGhost-09/super-send-beta/releases/latest';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.light,
-    systemNavigationBarColor: Colors.transparent,
-    systemNavigationBarDividerColor: Colors.transparent,
-    systemNavigationBarIconBrightness: Brightness.light,
-  ));
   runApp(const SuperSendApp());
 }
 
-class SuperSendApp extends StatelessWidget {
+class SuperSendApp extends StatefulWidget {
   const SuperSendApp({super.key});
+  @override
+  State<SuperSendApp> createState() => _SuperSendAppState();
+}
+
+class _SuperSendAppState extends State<SuperSendApp> {
+  ThemeMode _themeMode = ThemeMode.dark;
+  Locale _locale = const Locale('en');
+  bool _loaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPreferences();
+  }
+
+  Future<void> _loadPreferences() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _themeMode = prefs.getString('theme_mode') == 'light' ? ThemeMode.light : ThemeMode.dark;
+      final code = prefs.getString('language_code') ?? 'en';
+      _locale = Locale(['en', 'zh', 'hi', 'es', 'ar'].contains(code) ? code : 'en');
+      _loaded = true;
+    });
+  }
+
+  Future<void> _setTheme(ThemeMode mode) async {
+    setState(() => _themeMode = mode);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('theme_mode', mode == ThemeMode.light ? 'light' : 'dark');
+  }
+
+  Future<void> _setLocale(Locale locale) async {
+    setState(() => _locale = locale);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('language_code', locale.languageCode);
+  }
 
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Super Send',
     debugShowCheckedModeBanner: false,
+    themeMode: _themeMode,
     theme: ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.light,
+      scaffoldBackgroundColor: const Color(0xFFF5F5F7),
+      colorScheme: ColorScheme.fromSeed(seedColor: _accent, brightness: Brightness.light),
+      appBarTheme: const AppBarTheme(backgroundColor: Color(0xFFF5F5F7), surfaceTintColor: Colors.transparent, foregroundColor: Color(0xFF17181B), elevation: 0),
+    ),
+    darkTheme: ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
       scaffoldBackgroundColor: _background,
       colorScheme: ColorScheme.fromSeed(seedColor: _accent, brightness: Brightness.dark, surface: _surface),
       appBarTheme: const AppBarTheme(backgroundColor: _background, surfaceTintColor: Colors.transparent, foregroundColor: Colors.white, elevation: 0),
     ),
-    home: const MainShell(),
+    home: MainShell(
+      themeMode: _themeMode,
+      locale: _locale,
+      onThemeChanged: _setTheme,
+      onLocaleChanged: _setLocale,
+    ),
   );
 }
+
+const Map<String, Map<String, String>> _translations = {
+  'en': {'Apps':'Apps','Files':'Files','Profile':'Profile','Settings':'Settings','Preferences':'Preferences','Appearance':'Appearance','Language':'Language','Dark':'Dark','Light':'Light','Choose appearance':'Choose appearance','Choose language':'Choose language','About':'About','Version':'Version','Search apps':'Search apps','Browse your files':'Browse your files','Choose folder':'Choose folder','Pick individual files':'Pick individual files','No files added yet':'No files added yet','Local profile':'Local profile'},
+  'zh': {'Apps':'应用','Files':'文件','Profile':'个人资料','Settings':'设置','Preferences':'偏好设置','Appearance':'外观','Language':'语言','Dark':'深色','Light':'浅色','Choose appearance':'选择外观','Choose language':'选择语言','About':'关于','Version':'版本','Search apps':'搜索应用','Browse your files':'浏览文件','Choose folder':'选择文件夹','Pick individual files':'选择文件','No files added yet':'尚未添加文件','Local profile':'本机资料'},
+  'hi': {'Apps':'ऐप्स','Files':'फ़ाइलें','Profile':'प्रोफ़ाइल','Settings':'सेटिंग्स','Preferences':'प्राथमिकताएँ','Appearance':'दिखावट','Language':'भाषा','Dark':'डार्क','Light':'लाइट','Choose appearance':'थीम चुनें','Choose language':'भाषा चुनें','About':'जानकारी','Version':'संस्करण','Search apps':'ऐप्स खोजें','Browse your files':'फ़ाइलें ब्राउज़ करें','Choose folder':'फ़ोल्डर चुनें','Pick individual files':'फ़ाइलें चुनें','No files added yet':'अभी कोई फ़ाइल नहीं','Local profile':'स्थानीय प्रोफ़ाइल'},
+  'es': {'Apps':'Apps','Files':'Archivos','Profile':'Perfil','Settings':'Ajustes','Preferences':'Preferencias','Appearance':'Apariencia','Language':'Idioma','Dark':'Oscuro','Light':'Claro','Choose appearance':'Elegir apariencia','Choose language':'Elegir idioma','About':'Acerca de','Version':'Versión','Search apps':'Buscar apps','Browse your files':'Explorar archivos','Choose folder':'Elegir carpeta','Pick individual files':'Elegir archivos','No files added yet':'Aún no hay archivos','Local profile':'Perfil local'},
+  'ar': {'Apps':'التطبيقات','Files':'الملفات','Profile':'الملف الشخصي','Settings':'الإعدادات','Preferences':'التفضيلات','Appearance':'المظهر','Language':'اللغة','Dark':'داكن','Light':'فاتح','Choose appearance':'اختر المظهر','Choose language':'اختر اللغة','About':'حول','Version':'الإصدار','Search apps':'البحث عن التطبيقات','Browse your files':'تصفح ملفاتك','Choose folder':'اختر مجلدًا','Pick individual files':'اختر ملفات','No files added yet':'لم تتم إضافة ملفات','Local profile':'الملف المحلي'},
+};
 
 class _InstalledApp {
   const _InstalledApp({required this.name, required this.packageName, required this.icon});
@@ -75,7 +127,11 @@ class _PickedFile {
 }
 
 class MainShell extends StatefulWidget {
-  const MainShell({super.key});
+  const MainShell({super.key, required this.themeMode, required this.locale, required this.onThemeChanged, required this.onLocaleChanged});
+  final ThemeMode themeMode;
+  final Locale locale;
+  final ValueChanged<ThemeMode> onThemeChanged;
+  final ValueChanged<Locale> onLocaleChanged;
   @override
   State<MainShell> createState() => _MainShellState();
 }
@@ -279,7 +335,7 @@ class _MainShellState extends State<MainShell> {
 
   @override
   Widget build(BuildContext context) {
-    final titles = ['Apps', 'Files', 'Profile', 'Settings'];
+    final titles = [_tr('Apps'), _tr('Files'), _tr('Profile'), _tr('Settings')];
     final Widget page = switch (_tab) {
       0 => _buildApps(),
       1 => _buildFiles(),
@@ -298,13 +354,13 @@ class _MainShellState extends State<MainShell> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (index) => setState(() => _tab = index),
-        backgroundColor: _surface,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         indicatorColor: _accent.withValues(alpha: 0.16),
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.apps_rounded), selectedIcon: Icon(Icons.apps_rounded, color: _accent), label: 'Apps'),
-          NavigationDestination(icon: Icon(Icons.folder_outlined), selectedIcon: Icon(Icons.folder_rounded, color: _accent), label: 'Files'),
-          NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded, color: _accent), label: 'Profile'),
-          NavigationDestination(icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings_rounded, color: _accent), label: 'Settings'),
+          NavigationDestination(icon: Icon(Icons.apps_rounded), selectedIcon: Icon(Icons.apps_rounded, color: _accent), label: _tr('Apps')),
+          NavigationDestination(icon: Icon(Icons.folder_outlined), selectedIcon: Icon(Icons.folder_rounded, color: _accent), label: _tr('Files')),
+          NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded, color: _accent), label: _tr('Profile')),
+          NavigationDestination(icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings_rounded, color: _accent), label: _tr('Settings')),
         ],
       ),
     );
@@ -394,12 +450,12 @@ class _MainShellState extends State<MainShell> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
       children: [
-        const Text('Preferences', style: TextStyle(color: _muted, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1)),
+        Text(_tr('Preferences'), style: const TextStyle(color: _muted, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1)),
         const SizedBox(height: 10),
-        _infoTile(Icons.palette_outlined, 'Appearance', 'Dark theme'),
-        _infoTile(Icons.language_rounded, 'Language', 'System default'),
+        _settingsChoice(Icons.palette_outlined, _tr('Appearance'), widget.themeMode == ThemeMode.dark ? _tr('Dark') : _tr('Light'), () => _chooseTheme(context)),
+        _settingsChoice(Icons.language_rounded, _tr('Language'), _languageName(widget.locale.languageCode), () => _chooseLanguage(context)),
         const SizedBox(height: 22),
-        const Text('About', style: TextStyle(color: _muted, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1)),
+        Text(_tr('About'), style: TextStyle(color: _muted, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1)),
         const SizedBox(height: 10),
         Container(
           margin: const EdgeInsets.only(bottom: 10),
@@ -412,7 +468,7 @@ class _MainShellState extends State<MainShell> {
               const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('Super Send', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 SizedBox(height: 3),
-                Text('Version $_appVersion', style: TextStyle(color: _muted, fontSize: 12)),
+                Text('${_tr('Version')} $_appVersion', style: TextStyle(color: _muted, fontSize: 12)),
               ])),
               const Icon(Icons.verified_rounded, color: _accent),
             ]),
@@ -441,6 +497,51 @@ class _MainShellState extends State<MainShell> {
         ),
       ],
     );
+  }
+
+  String _tr(String key) => _translations[widget.locale.languageCode]?[key] ?? _translations['en']![key] ?? key;
+
+  String _languageName(String code) => const {'en':'English','zh':'中文','hi':'हिन्दी','es':'Español','ar':'العربية'}[code] ?? 'English';
+
+  Widget _settingsChoice(IconData icon, String title, String value, VoidCallback onTap) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Material(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(16),
+      child: ListTile(
+        onTap: onTap,
+        leading: Icon(icon, color: _accent),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+        subtitle: Text(value, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
+        trailing: const Icon(Icons.chevron_right_rounded),
+      ),
+    ),
+  );
+
+  void _chooseTheme(BuildContext context) {
+    showModalBottomSheet<void>(context: context, builder: (sheetContext) => SafeArea(child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ListTile(title: Text(_tr('Choose appearance'), style: const TextStyle(fontWeight: FontWeight.w700))),
+        RadioListTile<ThemeMode>(value: ThemeMode.dark, groupValue: widget.themeMode, title: Text(_tr('Dark')), onChanged: (v) { if (v != null) { widget.onThemeChanged(v); Navigator.pop(sheetContext); } }),
+        RadioListTile<ThemeMode>(value: ThemeMode.light, groupValue: widget.themeMode, title: Text(_tr('Light')), onChanged: (v) { if (v != null) { widget.onThemeChanged(v); Navigator.pop(sheetContext); } }),
+      ],
+    )));
+  }
+
+  void _chooseLanguage(BuildContext context) {
+    const languages = [Locale('en'), Locale('zh'), Locale('hi'), Locale('es'), Locale('ar')];
+    showModalBottomSheet<void>(context: context, builder: (sheetContext) => SafeArea(child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ListTile(title: Text(_tr('Choose language'), style: const TextStyle(fontWeight: FontWeight.w700))),
+        ...languages.map((locale) => RadioListTile<String>(
+          value: locale.languageCode, groupValue: widget.locale.languageCode,
+          title: Text(_languageName(locale.languageCode)),
+          onChanged: (value) { if (value != null) { widget.onLocaleChanged(Locale(value)); Navigator.pop(sheetContext); } },
+        )),
+      ],
+    )));
   }
 
   Widget _aboutAction(IconData icon, String title, String subtitle, VoidCallback? onTap, {Widget? trailing}) => Material(

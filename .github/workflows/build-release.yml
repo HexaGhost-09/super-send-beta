@@ -6,7 +6,7 @@ on:
       release_tag:
         description: "Release tag (for example v0.0.6)"
         required: true
-        default: "v0.0.6"
+        default: "v0.0.9"
   push:
     tags:
       - "v*"
@@ -26,9 +26,10 @@ jobs:
     env:
       RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.release_tag }}
     steps:
-      - name: Checkout
+      - name: Checkout exact release source
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.event_name == 'push' && github.ref || format('refs/tags/{0}', inputs.release_tag) }}
           fetch-depth: 0
 
       - name: Set up Java
@@ -62,9 +63,19 @@ jobs:
             git push origin HEAD:main
           fi
 
-      - name: Set release version
+      - name: Verify release source and version
         id: version
-        run: echo "version=${RELEASE_TAG#v}" >> "$GITHUB_OUTPUT"
+        run: |
+          EXPECTED_VERSION="${RELEASE_TAG#v}"
+          ACTUAL_VERSION="$(sed -n 's/^version: //p' pubspec.yaml | cut -d+ -f1)"
+          echo "Release tag: $RELEASE_TAG"
+          echo "Source commit: $(git rev-parse HEAD)"
+          echo "pubspec version: $ACTUAL_VERSION"
+          test "$ACTUAL_VERSION" = "$EXPECTED_VERSION" || {
+            echo "::error::Release tag $RELEASE_TAG does not match pubspec version $ACTUAL_VERSION"
+            exit 1
+          }
+          echo "version=$EXPECTED_VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Build APK
         run: flutter build apk --release

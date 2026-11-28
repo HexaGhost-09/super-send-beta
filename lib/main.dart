@@ -11,7 +11,7 @@ const _background = Color(0xFF101114);
 const _surface = Color(0xFF1B1D22);
 const _muted = Color(0xFF9A9CA5);
 const _channel = MethodChannel('com.supersend.app/platform');
-const _appVersion = '0.1.2';
+const _appVersion = '0.1.3';
 const _repositoryUrl = 'https://github.com/HexaGhost-09/super-send-beta';
 const _latestReleaseApi = 'https://api.github.com/repos/HexaGhost-09/super-send-beta/releases/latest';
 

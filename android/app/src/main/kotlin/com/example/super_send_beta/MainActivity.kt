@@ -240,7 +240,7 @@ class MainActivity : FlutterActivity() {
         override fun onConnectionResult(endpointId: String, resolution: ConnectionResolution) {
             if (resolution.status.statusCode == ConnectionsStatusCodes.STATUS_OK) {
                 connectedEndpoints.add(endpointId); emit(mapOf("event" to "connected", "endpointId" to endpointId))
-            } else emit(mapOf("event" to "error", "message" to "Connection failed. Please try again."))
+            } else emit(mapOf("event" to "connectionFailed", "message" to "Connection failed. Please try again."))
         }
         override fun onDisconnected(endpointId: String) {
             connectedEndpoints.remove(endpointId); emit(mapOf("event" to "disconnected", "endpointId" to endpointId))

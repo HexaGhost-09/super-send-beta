@@ -32,6 +32,9 @@ jobs:
       - name: Format Dart sources
         run: dart format .
 
+      - name: Debug formatted source
+        run: nl -ba lib/main.dart | sed -n '550,585p'
+
       - name: Analyze
         run: flutter analyze --no-fatal-infos
 

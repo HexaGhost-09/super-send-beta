@@ -124,17 +124,21 @@ class MainActivity : FlutterActivity() {
         return generated
     }
 
-    private fun collectAppApk(packageName: String): Map<String, Any> {
+    private fun collectAppApk(packageName: String): List<Map<String, Any>> {
         val appInfo = packageManager.getApplicationInfo(packageName, 0)
         val label = packageManager.getApplicationLabel(appInfo).toString()
             .replace(Regex("[^A-Za-z0-9._ -]"), "").trim().ifBlank { packageName }
-        val source = File(appInfo.sourceDir)
-        if (!source.exists() || !source.isFile) throw IllegalStateException("Installed APK is unavailable")
+        val sources = listOf(appInfo.sourceDir) + appInfo.splitSourceDirs.orEmpty()
         val exportDir = File(cacheDir, "shared_apks").apply { mkdirs() }
-        val destination = File(exportDir, "${label.take(48)}.apk")
-        source.inputStream().use { input -> FileOutputStream(destination).use { output -> input.copyTo(output) } }
-        val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider".let { "com.supersend.app.fileprovider" }, destination)
-        return mapOf("name" to destination.name, "uri" to uri.toString(), "size" to destination.length(), "mimeType" to "application/vnd.android.package-archive")
+        return sources.mapIndexed { index, sourcePath ->
+            val source = File(sourcePath)
+            if (!source.exists() || !source.isFile) throw IllegalStateException("An APK component is unavailable")
+            val suffix = if (index == 0) "base" else "split_$index"
+            val destination = File(exportDir, "${label.take(40)}_$suffix.apk")
+            source.inputStream().use { input -> FileOutputStream(destination).use { output -> input.copyTo(output) } }
+            val uri = FileProvider.getUriForFile(this, "com.supersend.app.fileprovider", destination)
+            mapOf("name" to destination.name, "uri" to uri.toString(), "size" to destination.length(), "mimeType" to "application/vnd.android.package-archive")
+        }
     }
 
     private fun openFilePicker(result: MethodChannel.Result) {

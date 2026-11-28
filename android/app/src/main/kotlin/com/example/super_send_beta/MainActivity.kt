@@ -111,6 +111,11 @@ class MainActivity : FlutterActivity() {
                         .addOnFailureListener { result.error("REJECT_FAILED", it.localizedMessage, null) }
                 }
                 "sendFiles" -> sendFiles(call, result)
+                "disconnect" -> {
+                    val id = call.argument<String>("endpointId")
+                    if (id.isNullOrBlank()) result.error("INVALID_DEVICE", "Missing device identifier", null)
+                    else { connectionsClient.disconnectFromEndpoint(id); result.success(true) }
+                }
                 "stopNearby" -> { connectionsClient.stopAdvertising(); connectionsClient.stopDiscovery(); result.success(true) }
                 else -> result.notImplemented()
             }
@@ -220,7 +225,11 @@ class MainActivity : FlutterActivity() {
     }
 
     private val discoveryCallback = object : EndpointDiscoveryCallback() {
-        override fun onEndpointFound(endpointId: String, info: DiscoveredEndpointInfo) { emit(mapOf("event" to "deviceFound", "endpointId" to endpointId, "name" to info.endpointName)) }
+        override fun onEndpointFound(endpointId: String, info: DiscoveredEndpointInfo) {
+            // Nearby discovery can report this app instance when advertising and scanning overlap.
+            if (info.endpointName == deviceDisplayName()) return
+            emit(mapOf("event" to "deviceFound", "endpointId" to endpointId, "name" to info.endpointName))
+        }
         override fun onEndpointLost(endpointId: String) { emit(mapOf("event" to "deviceLost", "endpointId" to endpointId)) }
     }
 

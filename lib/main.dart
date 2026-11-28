@@ -234,9 +234,11 @@ class _MainShellState extends State<MainShell> {
     final files = <Map<String, String>>[];
     for (final app in selected) {
       try {
-        final result = await _channel.invokeMethod<Map<dynamic, dynamic>>('getAppApk', {'packageName': app.packageName});
-        if (result != null && result['uri'] is String && result['name'] is String) {
-          files.add({'name': result['name'] as String, 'uri': result['uri'] as String});
+        final result = await _channel.invokeMethod<List<dynamic>>('getAppApk', {'packageName': app.packageName});
+        for (final item in result ?? const []) {
+          if (item is Map && item['uri'] is String && item['name'] is String) {
+            files.add({'name': item['name'] as String, 'uri': item['uri'] as String});
+          }
         }
       } on PlatformException catch (error) {
         if (mounted) _notice('Could not prepare ${app.name}: ${error.message ?? 'Unknown error'}');

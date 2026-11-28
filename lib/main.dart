@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -9,6 +11,9 @@ const _background = Color(0xFF101114);
 const _surface = Color(0xFF1B1D22);
 const _muted = Color(0xFF9A9CA5);
 const _channel = MethodChannel('com.supersend.app/platform');
+const _appVersion = '0.1.0';
+const _repositoryUrl = 'https://github.com/HexaGhost-09/super-send-beta';
+const _latestReleaseApi = 'https://api.github.com/repos/HexaGhost-09/super-send-beta/releases/latest';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -81,6 +86,11 @@ class _MainShellState extends State<MainShell> {
   List<_PickedFile> _files = [];
   bool _loadingApps = false;
   bool _pickingFiles = false;
+  bool _checkingUpdates = false;
+  String _updateStatus = 'Not checked yet';
+  String? _latestVersion;
+  String? _releaseUrl;
+  bool _updateAvailable = false;
   String _search = '';
   final Set<String> _selectedApps = {};
   final Set<String> _selectedFiles = {};
@@ -89,6 +99,9 @@ class _MainShellState extends State<MainShell> {
   void initState() {
     super.initState();
     _loadApps();
+    Future<void>.delayed(const Duration(seconds: 8), () {
+      if (mounted) _checkForUpdates(silent: true);
+    });
   }
 
   Future<void> _loadApps() async {
@@ -102,6 +115,65 @@ class _MainShellState extends State<MainShell> {
       if (mounted) _notice('Could not load apps: ${error.message ?? 'Unknown error'}');
     } finally {
       if (mounted) setState(() => _loadingApps = false);
+    }
+  }
+
+  Future<void> _checkForUpdates({bool silent = false}) async {
+    if (_checkingUpdates) return;
+    setState(() {
+      _checkingUpdates = true;
+      if (!silent) _updateStatus = 'Checking GitHub…';
+    });
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+    try {
+      final request = await client.getUrl(Uri.parse(_latestReleaseApi));
+      request.headers.set(HttpHeaders.acceptHeader, 'application/vnd.github+json');
+      request.headers.set(HttpHeaders.userAgentHeader, 'Super-Send/$_appVersion');
+      final response = await request.close().timeout(const Duration(seconds: 12));
+      if (response.statusCode != HttpStatus.ok) {
+        throw HttpException('GitHub returned HTTP ${response.statusCode}');
+      }
+      final body = await response.transform(utf8.decoder).join();
+      final release = jsonDecode(body) as Map<String, dynamic>;
+      final tag = (release['tag_name'] as String? ?? '').replaceFirst(RegExp(r'^v'), '');
+      final url = release['html_url'] as String? ?? _repositoryUrl + '/releases/latest';
+      final newer = _isNewerVersion(tag, _appVersion);
+      if (!mounted) return;
+      setState(() {
+        _latestVersion = tag.isEmpty ? null : tag;
+        _releaseUrl = url;
+        _updateAvailable = newer;
+        _updateStatus = newer ? 'Version $tag is available' : 'You’re up to date';
+      });
+      if (newer && !silent) _notice('Super Send $tag is available.');
+      if (!newer && !silent) _notice('You’re using the latest version.');
+    } catch (_) {
+      if (mounted) {
+        setState(() => _updateStatus = 'Could not check for updates');
+        if (!silent) _notice('Could not reach GitHub. Try again later.');
+      }
+    } finally {
+      client.close(force: true);
+      if (mounted) setState(() => _checkingUpdates = false);
+    }
+  }
+
+  bool _isNewerVersion(String latest, String current) {
+    List<int> parts(String value) => value.split('.').map((part) => int.tryParse(part) ?? 0).toList();
+    final a = parts(latest), b = parts(current);
+    for (var i = 0; i < 3; i++) {
+      final left = i < a.length ? a[i] : 0;
+      final right = i < b.length ? b[i] : 0;
+      if (left != right) return left > right;
+    }
+    return false;
+  }
+
+  Future<void> _openExternal(String url) async {
+    try {
+      await _channel.invokeMethod<void>('openUrl', {'url': url});
+    } on PlatformException {
+      _notice('Could not open the link on this device.');
     }
   }
 
@@ -214,10 +286,57 @@ class _MainShellState extends State<MainShell> {
         const SizedBox(height: 22),
         const Text('About', style: TextStyle(color: _muted, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1)),
         const SizedBox(height: 10),
-        _infoTile(Icons.send_rounded, 'Super Send', 'Version 0.0.9'),
+        Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(18)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.asset('assets/branding/app_icon.png', width: 48, height: 48)),
+              const SizedBox(width: 12),
+              const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Super Send', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                SizedBox(height: 3),
+                Text('Version $_appVersion', style: TextStyle(color: _muted, fontSize: 12)),
+              ])),
+              const Icon(Icons.verified_rounded, color: _accent),
+            ]),
+            const SizedBox(height: 14),
+            const Text('A free and open-source app for sharing files between nearby devices.', style: TextStyle(color: _muted, fontSize: 12, height: 1.4)),
+            const SizedBox(height: 14),
+            _aboutAction(Icons.code_rounded, 'Source code', 'View project on GitHub', () => _openExternal(_repositoryUrl)),
+            _aboutAction(Icons.bug_report_outlined, 'Report an issue', 'Help improve Super Send', () => _openExternal('$_repositoryUrl/issues')),
+            _aboutAction(Icons.system_update_alt_rounded, 'Check for updates', _updateStatus,
+              _checkingUpdates ? null : () => _checkForUpdates(),
+              trailing: _checkingUpdates
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: _accent))
+                : _updateAvailable ? const Icon(Icons.arrow_circle_up_rounded, color: _accent) : const Icon(Icons.refresh_rounded, color: _muted)),
+            if (_updateAvailable && _releaseUrl != null) ...[
+              const SizedBox(height: 8),
+              SizedBox(width: double.infinity, child: FilledButton.icon(
+                onPressed: () => _openExternal(_releaseUrl!),
+                icon: const Icon(Icons.download_rounded),
+                label: Text('View update ${_latestVersion ?? ''}'),
+                style: FilledButton.styleFrom(backgroundColor: _accent, foregroundColor: const Color(0xFF171311)),
+              )),
+            ],
+            const SizedBox(height: 8),
+            const Text('Made for simple, private, device-to-device sharing.', style: TextStyle(color: _muted, fontSize: 11)),
+          ]),
+        ),
       ],
     );
   }
+
+  Widget _aboutAction(IconData icon, String title, String subtitle, VoidCallback? onTap, {Widget? trailing}) => ListTile(
+    contentPadding: EdgeInsets.zero,
+    dense: true,
+    onTap: onTap,
+    leading: Icon(icon, color: _accent, size: 21),
+    title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+    subtitle: Text(subtitle, style: const TextStyle(color: _muted, fontSize: 11)),
+    trailing: trailing ?? const Icon(Icons.open_in_new_rounded, color: _muted, size: 17),
+  );
 
   Widget _infoTile(IconData icon, String title, String subtitle) => Container(
     margin: const EdgeInsets.only(bottom: 10),

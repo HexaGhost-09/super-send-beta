@@ -37,3 +37,12 @@ jobs:
 
       - name: Run tests
         run: flutter test
+
+      - name: Set up Java for Android
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Compile Android release APK
+        run: flutter build apk --release

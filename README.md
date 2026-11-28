@@ -13,6 +13,6 @@ flutter run
 
 ## Release
 
-Current version: **v0.0.3**
+Current version: **v0.0.4**
 
 Android release builds are published through GitHub Actions.

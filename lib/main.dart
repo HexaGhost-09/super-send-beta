@@ -501,7 +501,7 @@ class _MainShellState extends State<MainShell> {
 
   String _tr(String key) => _translations[widget.locale.languageCode]?[key] ?? _translations['en']![key] ?? key;
 
-  String _languageName(String code) => const {'en':'English','zh':'中文','hi':'हिन्दी','es':'Español','ar':'العربية'}[code] ?? 'English';
+  String _languageName(String code) => {'en':'English','zh':'中文','hi':'हिन्दी','es':'Español','ar':'العربية'}[code] ?? 'English';
 
   Widget _settingsChoice(IconData icon, String title, String value, VoidCallback onTap) => Padding(
     padding: const EdgeInsets.only(bottom: 10),

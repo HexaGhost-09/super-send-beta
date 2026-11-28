@@ -574,6 +574,33 @@ class _MainShellState extends State<MainShell> {
     ],
   );
 
+  Widget _buildTransferActions() => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+      FloatingActionButton.extended(heroTag: 'super-send-receive', onPressed: _openReceive, backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest, foregroundColor: Colors.white, icon: const Icon(Icons.download_rounded), label: const Text('Receive')),
+      const SizedBox(height: 12),
+      FloatingActionButton.extended(heroTag: 'super-send-share', onPressed: _quickShare, backgroundColor: _accent, foregroundColor: const Color(0xFF171311), icon: const Icon(Icons.send_rounded), label: const Text('Share')),
+    ]),
+  );
+
+  Future<void> _quickShare() async {
+    if (_pickingFiles) return;
+    setState(() => _pickingFiles = true);
+    try {
+      final result = await _channel.invokeMethod<List<dynamic>>('pickFiles');
+      final picked = (result ?? []).whereType<Map<dynamic, dynamic>>().map(_PickedFile.fromMap).where((file) => file.uri.isNotEmpty).toList();
+      if (!mounted || picked.isEmpty) return;
+      _openTransfer(picked.map((file) => <String, String>{'name': file.name, 'uri': file.uri}).toList());
+    } on PlatformException catch (error) {
+      if (mounted) _notice('Could not open files: ${error.message ?? 'Unknown error'}');
+    } finally {
+      if (mounted) setState(() => _pickingFiles = false);
+    }
+  }
+
+  void _openReceive() {
+    showModalBottomSheet<void>(context: context, isScrollControlled: true, backgroundColor: Theme.of(context).scaffoldBackgroundColor, builder: (_) => const TransferSheet(files: []));
+  }
   Widget _buildProfile() {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),

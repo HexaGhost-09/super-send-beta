@@ -346,7 +346,7 @@ class _MainShellState extends State<MainShell> {
         titleSpacing: 20,
         title: Text(titles[_tab], style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
-      body: SafeArea(top: _tab != 0, child: page),
+      body: SafeArea(child: page),
       bottomNavigationBar: SafeArea(
         top: false,
         child: Container(
@@ -547,8 +547,20 @@ class _MainShellState extends State<MainShell> {
   Widget _buildMore() => ListView(
     padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
     children: [
-      _buildProfile(),
-      const SizedBox(height: 8),
+      Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(22)),
+        child: Column(children: [
+          const CircleAvatar(radius: 30, backgroundColor: Color(0x33FF784F), child: Icon(Icons.phone_android_rounded, color: _accent, size: 30)),
+          const SizedBox(height: 12),
+          const Text('Local profile', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 4),
+          Text(_deviceName, style: const TextStyle(color: _muted, fontSize: 12), textAlign: TextAlign.center),
+          const SizedBox(height: 4),
+          const Text('No account required', style: TextStyle(color: _muted, fontSize: 11)),
+        ]),
+      ),
+      const SizedBox(height: 22),
       Text('Preferences', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1)),
       const SizedBox(height: 10),
       _settingsChoice(Icons.palette_outlined, _tr('Appearance'), widget.themeMode == ThemeMode.dark ? _tr('Dark') : _tr('Light'), () => _chooseTheme(context)),
@@ -558,66 +570,9 @@ class _MainShellState extends State<MainShell> {
       const SizedBox(height: 10),
       _settingsChoice(Icons.info_outline_rounded, 'Version', _appVersion, () => _checkForUpdates()),
       _settingsChoice(Icons.code_rounded, 'Source code', 'Open GitHub repository', () => _openExternal(_repositoryUrl)),
+      _settingsChoice(Icons.bug_report_outlined, 'Report an issue', 'Help improve Super Send', () => _openExternal(_repositoryUrl + '/issues')),
     ],
   );
-
-  Widget _buildTransferActions() => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        FloatingActionButton.extended(
-          heroTag: 'super-send-receive',
-          onPressed: _openReceive,
-          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-          foregroundColor: Colors.white,
-          icon: const Icon(Icons.download_rounded),
-          label: const Text('Receive'),
-        ),
-        const SizedBox(height: 12),
-        FloatingActionButton.extended(
-          heroTag: 'super-send-share',
-          onPressed: _quickShare,
-          backgroundColor: _accent,
-          foregroundColor: const Color(0xFF171311),
-          icon: const Icon(Icons.send_rounded),
-          label: const Text('Share'),
-        ),
-      ],
-    ),
-  );
-
-  Future<void> _quickShare() async {
-    if (_pickingFiles) return;
-    setState(() => _pickingFiles = true);
-    try {
-      final result = await _channel.invokeMethod<List<dynamic>>('pickFiles');
-      final picked = (result ?? [])
-          .whereType<Map<dynamic, dynamic>>()
-          .map(_PickedFile.fromMap)
-          .where((file) => file.uri.isNotEmpty)
-          .toList();
-      if (!mounted) return;
-      if (picked.isEmpty) return;
-      _openTransfer(picked
-          .map((file) => <String, String>{'name': file.name, 'uri': file.uri})
-          .toList());
-    } on PlatformException catch (error) {
-      if (mounted) _notice('Could not open files: ${error.message ?? 'Unknown error'}');
-    } finally {
-      if (mounted) setState(() => _pickingFiles = false);
-    }
-  }
-
-  void _openReceive() {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      builder: (_) => const TransferSheet(files: []),
-    );
-  }
 
   Widget _buildProfile() {
     return ListView(

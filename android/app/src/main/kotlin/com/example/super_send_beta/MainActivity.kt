@@ -378,10 +378,10 @@ class MainActivity : FlutterActivity() {
         if (requestCode == pickFolderRequest) {
             val callback = pendingFolderResult ?: return
             pendingFolderResult = null
-            if (resultCode != RESULT_OK || data?.data == null) { callback.success(emptyList<Map<String, Any>>()); return }
+            val treeUri = data?.data
+            if (resultCode != RESULT_OK || treeUri == null) { callback.success(emptyList<Map<String, Any>>()); return }
             try {
-                val treeUri = data.data!!
-                val flags = data.flags and (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                val flags = (data?.flags ?: 0) and (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
                 contentResolver.takePersistableUriPermission(treeUri, flags)
                 getSharedPreferences("super_send_files", MODE_PRIVATE).edit().putString("tree_uri", treeUri.toString()).apply()
                 callback.success(listFolderFiles(treeUri))

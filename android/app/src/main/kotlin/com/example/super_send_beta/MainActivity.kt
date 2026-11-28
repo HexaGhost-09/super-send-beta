@@ -1,4 +1,4 @@
-package com.example.super_send_beta
+package com.supersend.app
 
 import io.flutter.embedding.android.FlutterActivity
 

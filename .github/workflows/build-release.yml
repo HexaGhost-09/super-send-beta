@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Release tag (for example v0.0.1)"
+        description: "Release version (for example v0.0.2)"
         required: true
-        default: "v0.0.1"
+        default: "v0.0.2"
   push:
     tags:
       - "v*"
@@ -54,7 +54,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event_name == 'push' && github.ref_name || inputs.release_tag }}
-          name: Super Send Beta ${{ github.event_name == 'push' && github.ref_name || inputs.release_tag }}
+          name: ${{ github.event_name == 'push' && github.ref_name || inputs.release_tag }}
           generate_release_notes: true
           files: |
             build/app/outputs/flutter-apk/app-release.apk

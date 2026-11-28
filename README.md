@@ -4,7 +4,7 @@
 
 <h1 align="center">Super Send</h1>
 
-<p align="center">A simple, modern way to share files between devices.</p>
+<p align="center">Fast, private file sharing between nearby Android devices.</p>
 
 <p align="center">
   <a href="https://github.com/HexaGhost-09/super-send-beta/releases/latest">
@@ -16,18 +16,17 @@
 
 ## Features
 
-- Browse installed apps in a clean grid.
-- Search and select multiple apps.
-- Pick files using the Android file picker.
-- Dark, minimal interface.
+- Discover nearby Super Send devices with random device names.
+- Transfer files over Nearby Connections peer-to-peer high-bandwidth transport.
+- Browse and select files with Android's document picker.
+- Share installed apps by exporting their base and split APK files.
+- Review incoming connection requests before accepting transfers.
+- View transfer progress while files are sent or received.
+- No account or internet connection required for local transfers.
 
 ## Download
 
 <a href="https://github.com/HexaGhost-09/super-send-beta/releases/latest"><strong>Download the latest Android APK →</strong></a>
-
-## Project status
-
-Super Send is under active development. Device-to-device file transfer is not available yet.
 
 ## Source
 

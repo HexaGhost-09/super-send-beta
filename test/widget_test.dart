@@ -13,4 +13,14 @@ void main() {
     );
     expect(find.textContaining('Flutter Demo'), findsNothing);
   });
+
+  testWidgets('opens Share and Receive options', (tester) async {
+    await tester.pumpWidget(const SuperSendApp());
+
+    await tester.tap(find.byTooltip('Start a transfer'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Share'), findsOneWidget);
+    expect(find.text('Receive'), findsOneWidget);
+  });
 }

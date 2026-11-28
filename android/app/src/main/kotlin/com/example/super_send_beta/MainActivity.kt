@@ -138,11 +138,12 @@ class MainActivity : FlutterActivity() {
             .replace(Regex("[^A-Za-z0-9._ -]"), "").trim().ifBlank { packageName }
         val sources = listOf(appInfo.sourceDir) + appInfo.splitSourceDirs.orEmpty()
         val exportDir = File(cacheDir, "shared_apks").apply { mkdirs() }
+        val safePackage = packageName.replace(Regex("[^A-Za-z0-9._-]"), "_").take(50)
         return sources.mapIndexed { index, sourcePath ->
             val source = File(sourcePath)
             if (!source.exists() || !source.isFile) throw IllegalStateException("An APK component is unavailable")
             val suffix = if (index == 0) "base" else "split_$index"
-            val destination = File(exportDir, "${label.take(40)}_$suffix.apk")
+            val destination = File(exportDir, "${safePackage}_${label.take(30)}_$suffix.apk")
             source.inputStream().use { input -> FileOutputStream(destination).use { output -> input.copyTo(output) } }
             val uri = FileProvider.getUriForFile(this, "com.supersend.app.fileprovider", destination)
             mapOf("name" to destination.name, "uri" to uri.toString(), "size" to destination.length(), "mimeType" to "application/vnd.android.package-archive")

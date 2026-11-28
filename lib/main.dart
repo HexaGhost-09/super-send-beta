@@ -330,7 +330,7 @@ class _MainShellState extends State<MainShell> {
   void _openTransfer(List<Map<String, String>> files) {
     if (files.isEmpty) return;
     showModalBottomSheet<void>(context: context, isScrollControlled: true,
-      backgroundColor: _background, builder: (_) => TransferSheet(files: files));
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor, builder: (_) => TransferSheet(files: files));
   }
 
   @override
@@ -375,7 +375,7 @@ class _MainShellState extends State<MainShell> {
         FloatingActionButton.extended(
           heroTag: 'super-send-receive',
           onPressed: _openReceive,
-          backgroundColor: _surface,
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
           foregroundColor: Colors.white,
           icon: const Icon(Icons.download_rounded),
           label: const Text('Receive'),
@@ -419,7 +419,7 @@ class _MainShellState extends State<MainShell> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: _background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       builder: (_) => const TransferSheet(files: []),
     );
   }
@@ -430,7 +430,7 @@ class _MainShellState extends State<MainShell> {
       children: [
         Container(
           padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(22)),
+          decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(22)),
           child: const Column(children: [
             CircleAvatar(radius: 34, backgroundColor: Color(0x33FF784F), child: Icon(Icons.person_rounded, color: _accent, size: 34)),
             SizedBox(height: 14),
@@ -582,7 +582,7 @@ class _MainShellState extends State<MainShell> {
             hintText: 'Search apps',
             hintStyle: const TextStyle(color: _muted),
             prefixIcon: const Icon(Icons.search_rounded, color: _muted),
-            filled: true, fillColor: _surface, contentPadding: const EdgeInsets.symmetric(vertical: 14),
+            filled: true, fillColor: Theme.of(context).colorScheme.surfaceContainerHighest, contentPadding: const EdgeInsets.symmetric(vertical: 14),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
           ),
         ),
@@ -742,7 +742,7 @@ class _AppIcon extends StatelessWidget {
   Widget build(BuildContext context) => ClipRRect(
     borderRadius: BorderRadius.circular(15),
     child: SizedBox(width: size, height: size, child: icon == null
-      ? const ColoredBox(color: _surface, child: Icon(Icons.android_rounded, color: _muted))
-      : Image.memory(icon!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const ColoredBox(color: _surface, child: Icon(Icons.android_rounded, color: _muted)))),
+      ? ColoredBox(color: Theme.of(context).colorScheme.surfaceContainerHighest, child: const Icon(Icons.android_rounded, color: _muted))
+      : Image.memory(icon!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => ColoredBox(color: Theme.of(context).colorScheme.surfaceContainerHighest, child: const Icon(Icons.android_rounded, color: _muted)))),
   );
 }

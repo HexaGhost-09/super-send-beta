@@ -1,65 +1,84 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:super_send_beta/main.dart';
 
-const _appsChannel = MethodChannel('com.supersend.app/apps');
+const _channel = MethodChannel('com.supersend.app/platform');
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(_appsChannel, (call) async {
-      if (call.method == 'getInstalledApps') return <Map<String, Object>>[];
-      return null;
-    });
+      .setMockMethodCallHandler(_channel, (call) async {
+        if (call.method == 'getInstalledApps') {
+          return <Map<String, Object>>[
+            <String, Object>{'name': 'Camera', 'packageName': 'com.example.camera', 'icon': Uint8List(0)},
+            <String, Object>{'name': 'Gallery', 'packageName': 'com.example.gallery', 'icon': Uint8List(0)},
+          ];
+        }
+        if (call.method == 'pickFiles') return <Map<String, Object>>[];
+        return null;
+      });
   });
 
   tearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(_appsChannel, null);
+      .setMockMethodCallHandler(_channel, null);
   });
 
-  testWidgets('shows the Super Send home screen', (tester) async {
+  testWidgets('opens to an installed apps grid', (tester) async {
     await tester.pumpWidget(const SuperSendApp());
-
-    expect(find.text('Super Send'), findsOneWidget);
-    expect(find.text('Ready to share?'), findsOneWidget);
-    expect(find.text('Browse installed apps'), findsOneWidget);
-  });
-
-  testWidgets('opens the installed apps screen', (tester) async {
-    await tester.pumpWidget(const SuperSendApp());
-
-    await tester.tap(find.text('Browse installed apps'));
     await tester.pumpAndSettle();
 
     expect(find.text('Apps'), findsOneWidget);
-    expect(find.text('0 installed apps'), findsOneWidget);
-    expect(find.text('No launchable apps found'), findsOneWidget);
+    expect(find.text('Camera'), findsOneWidget);
+    expect(find.text('Gallery'), findsOneWidget);
+    expect(find.text('Ready to share?'), findsNothing);
+    expect(find.byType(GridView), findsOneWidget);
   });
 
-  testWidgets('navigation drawer opens Settings', (tester) async {
+  testWidgets('opens the Files screen from bottom navigation', (tester) async {
     await tester.pumpWidget(const SuperSendApp());
-
-    await tester.tap(find.byTooltip('Open menu'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Settings').last);
+    await tester.tap(find.text('Files'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Preferences'), findsOneWidget);
-    expect(find.text('App version'), findsOneWidget);
+    expect(find.text('Browse your files'), findsOneWidget);
+    expect(find.text('Select files'), findsOneWidget);
+    expect(find.text('No files added yet'), findsOneWidget);
   });
 
-  testWidgets('opens Share and Receive options', (tester) async {
+  testWidgets('selects installed apps for sharing', (tester) async {
     await tester.pumpWidget(const SuperSendApp());
-
-    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Camera'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Start a transfer'), findsOneWidget);
-    expect(find.text('Share'), findsOneWidget);
-    expect(find.text('Receive'), findsOneWidget);
+    expect(find.text('Share 1 apps'), findsOneWidget);
+  });
+
+  testWidgets('can open the native file picker', (tester) async {
+    var called = false;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(_channel, (call) async {
+        if (call.method == 'getInstalledApps') return <Map<String, Object>>[];
+        if (call.method == 'pickFiles') {
+          called = true;
+          return <Map<String, Object>>[
+            <String, Object>{'name': 'notes.pdf', 'uri': 'content://test/notes', 'size': 2048, 'mimeType': 'application/pdf'},
+          ];
+        }
+        return null;
+      });
+    await tester.pumpWidget(const SuperSendApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Files'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Select files'));
+    await tester.pumpAndSettle();
+
+    expect(called, isTrue);
+    expect(find.text('notes.pdf'), findsOneWidget);
+    expect(find.text('2.0 KB'), findsOneWidget);
   });
 }

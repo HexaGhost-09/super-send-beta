@@ -31,7 +31,6 @@ class SuperSendApp extends StatefulWidget {
 class _SuperSendAppState extends State<SuperSendApp> {
   ThemeMode _themeMode = ThemeMode.dark;
   Locale _locale = const Locale('en');
-  bool _loaded = false;
 
   @override
   void initState() {
@@ -46,7 +45,6 @@ class _SuperSendAppState extends State<SuperSendApp> {
       _themeMode = prefs.getString('theme_mode') == 'light' ? ThemeMode.light : ThemeMode.dark;
       final code = prefs.getString('language_code') ?? 'en';
       _locale = Locale(['en', 'zh', 'hi', 'es', 'ar'].contains(code) ? code : 'en');
-      _loaded = true;
     });
   }
 

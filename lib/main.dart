@@ -592,6 +592,18 @@ class _MainShellState extends State<MainShell> {
   void _openReceive() {
     showModalBottomSheet<void>(context: context, isScrollControlled: true, backgroundColor: Theme.of(context).scaffoldBackgroundColor, builder: (_) => const TransferSheet(files: []));
   }
+  String _tr(String key) => _translations[widget.locale.languageCode]?[key] ?? _translations['en']![key] ?? key;
+
+  String _languageName(String code) {
+    switch (code) {
+      case 'zh': return '中文';
+      case 'hi': return 'हिन्दी';
+      case 'es': return 'Español';
+      case 'ar': return 'العربية';
+      default: return 'English';
+    }
+  }
+
   Widget _settingsChoice(IconData icon, String title, String value, VoidCallback onTap) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
     child: Material(
@@ -632,33 +644,6 @@ class _MainShellState extends State<MainShell> {
       ],
     )));
   }
-
-  Widget _aboutAction(IconData icon, String title, String subtitle, VoidCallback? onTap, {Widget? trailing}) => Material(
-    color: Colors.transparent,
-    child: ListTile(
-      contentPadding: EdgeInsets.zero,
-      dense: true,
-      onTap: onTap,
-      leading: Icon(icon, color: _accent, size: 21),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-      subtitle: Text(subtitle, style: const TextStyle(color: _muted, fontSize: 11)),
-      trailing: trailing ?? const Icon(Icons.open_in_new_rounded, color: _muted, size: 17),
-    ),
-  );
-
-  Widget _infoTile(IconData icon, String title, String subtitle) => Padding(
-    padding: const EdgeInsets.only(bottom: 10),
-    child: Material(
-      color: _surface,
-      borderRadius: BorderRadius.circular(16),
-      clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        leading: Icon(icon, color: _accent),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-        subtitle: Text(subtitle, style: const TextStyle(color: _muted, fontSize: 12)),
-      ),
-    ),
-  );
 
   Widget _buildApps() {
     final apps = _filteredApps;

@@ -37,15 +37,34 @@ void main() {
         .setMockMethodCallHandler(_channel, null);
   });
 
-  testWidgets('opens to an installed apps grid', (tester) async {
+  testWidgets('opens the redesigned Home dashboard', (tester) async {
     await tester.pumpWidget(const SuperSendApp());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Super Send'), findsOneWidget);
+    expect(find.text('Your files, moving freely.'), findsOneWidget);
+    expect(find.text('Send'), findsOneWidget);
+    expect(find.text('Receive'), findsOneWidget);
+    expect(find.text('Quick access'), findsOneWidget);
+    expect(find.text('Home'), findsOneWidget);
+  });
+
+  testWidgets('opens the installed apps grid and selects apps for sharing',
+      (tester) async {
+    await tester.pumpWidget(const SuperSendApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Apps'));
     await tester.pumpAndSettle();
 
     expect(find.text('Apps'), findsNWidgets(2));
     expect(find.text('Camera'), findsOneWidget);
     expect(find.text('Gallery'), findsOneWidget);
-    expect(find.text('Ready to share?'), findsNothing);
     expect(find.byType(GridView), findsOneWidget);
+
+    await tester.tap(find.text('Camera'));
+    await tester.pumpAndSettle();
+    expect(find.text('Share 1 apps'), findsOneWidget);
   });
 
   testWidgets('opens the Files screen from bottom navigation',
@@ -61,36 +80,32 @@ void main() {
     expect(find.text('No files added yet'), findsOneWidget);
   });
 
-  testWidgets('Profile and Settings are available in bottom navigation',
+  testWidgets('More screen contains local profile and preferences',
       (tester) async {
     await tester.pumpWidget(const SuperSendApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Profile'));
+    await tester.tap(find.text('More'));
     await tester.pumpAndSettle();
-    expect(find.text('Local profile'), findsOneWidget);
 
-    await tester.tap(find.text('Settings'));
-    await tester.pumpAndSettle();
-    expect(find.text('Version 0.1.4'), findsOneWidget);
+    expect(find.text('Local profile'), findsOneWidget);
+    expect(find.text('Preferences'), findsOneWidget);
+    expect(find.text('Appearance'), findsOneWidget);
+    expect(find.text('Language'), findsOneWidget);
+    expect(find.text('Version'), findsOneWidget);
+    expect(find.text('0.1.5'), findsOneWidget);
   });
 
-  testWidgets('uses pull to refresh without a top bar refresh action',
+  testWidgets('Apps screen supports pull to refresh without a top bar action',
       (tester) async {
     await tester.pumpWidget(const SuperSendApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Apps'));
     await tester.pumpAndSettle();
 
     expect(find.byType(RefreshIndicator), findsOneWidget);
     expect(find.byTooltip('Refresh apps'), findsNothing);
-  });
-
-  testWidgets('selects installed apps for sharing', (tester) async {
-    await tester.pumpWidget(const SuperSendApp());
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Camera'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Share 1 apps'), findsOneWidget);
   });
 
   testWidgets('can open the native file picker', (tester) async {
@@ -113,6 +128,7 @@ void main() {
       }
       return null;
     });
+
     await tester.pumpWidget(const SuperSendApp());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Files'));

@@ -574,15 +574,6 @@ class _MainShellState extends State<MainShell> {
     ],
   );
 
-  Widget _buildTransferActions() => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
-      FloatingActionButton.extended(heroTag: 'super-send-receive', onPressed: _openReceive, backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest, foregroundColor: Colors.white, icon: const Icon(Icons.download_rounded), label: const Text('Receive')),
-      const SizedBox(height: 12),
-      FloatingActionButton.extended(heroTag: 'super-send-share', onPressed: _quickShare, backgroundColor: _accent, foregroundColor: const Color(0xFF171311), icon: const Icon(Icons.send_rounded), label: const Text('Share')),
-    ]),
-  );
-
   Future<void> _quickShare() async {
     if (_pickingFiles) return;
     setState(() => _pickingFiles = true);
@@ -601,93 +592,6 @@ class _MainShellState extends State<MainShell> {
   void _openReceive() {
     showModalBottomSheet<void>(context: context, isScrollControlled: true, backgroundColor: Theme.of(context).scaffoldBackgroundColor, builder: (_) => const TransferSheet(files: []));
   }
-  Widget _buildProfile() {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-      children: [
-        Container(
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(22)),
-          child: const Column(children: [
-            CircleAvatar(radius: 34, backgroundColor: Color(0x33FF784F), child: Icon(Icons.person_rounded, color: _accent, size: 34)),
-            SizedBox(height: 14),
-            Text('Local profile', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-            SizedBox(height: 5),
-            Text('Your device profile', style: TextStyle(color: _muted, fontSize: 13)),
-          ]),
-        ),
-        const SizedBox(height: 18),
-        _infoTile(Icons.phone_android_rounded, 'Device', _deviceName),
-        _infoTile(Icons.cloud_off_rounded, 'Account', 'No account connected'),
-      ],
-    );
-  }
-
-  Widget _buildSettings() {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-      children: [
-        Text(_tr('Preferences'), style: const TextStyle(color: _muted, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1)),
-        const SizedBox(height: 10),
-        _settingsChoice(Icons.palette_outlined, _tr('Appearance'), widget.themeMode == ThemeMode.dark ? _tr('Dark') : _tr('Light'), () => _chooseTheme(context)),
-        _settingsChoice(Icons.language_rounded, _tr('Language'), _languageName(widget.locale.languageCode), () => _chooseLanguage(context)),
-        const SizedBox(height: 22),
-        Text(_tr('About'), style: TextStyle(color: _muted, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1)),
-        const SizedBox(height: 10),
-        Container(
-          margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(18)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.asset('assets/branding/app_icon.png', width: 48, height: 48)),
-              const SizedBox(width: 12),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Super Send', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 3),
-                Text('${_tr('Version')} $_appVersion', style: const TextStyle(color: _muted, fontSize: 12)),
-              ])),
-              const Icon(Icons.verified_rounded, color: _accent),
-            ]),
-            const SizedBox(height: 14),
-            const Text('A free and open-source app for sharing files between nearby devices.', style: TextStyle(color: _muted, fontSize: 12, height: 1.4)),
-            const SizedBox(height: 14),
-            _aboutAction(Icons.code_rounded, 'Source code', 'View project on GitHub', () => _openExternal(_repositoryUrl)),
-            _aboutAction(Icons.bug_report_outlined, 'Report an issue', 'Help improve Super Send', () => _openExternal('$_repositoryUrl/issues')),
-            _aboutAction(Icons.system_update_alt_rounded, 'Check for updates', _updateStatus,
-              _checkingUpdates ? null : () => _checkForUpdates(),
-              trailing: _checkingUpdates
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: _accent))
-                : _updateAvailable ? const Icon(Icons.arrow_circle_up_rounded, color: _accent) : const Icon(Icons.refresh_rounded, color: _muted)),
-            if (_updateAvailable && _releaseUrl != null) ...[
-              const SizedBox(height: 8),
-              SizedBox(width: double.infinity, child: FilledButton.icon(
-                onPressed: () => _openExternal(_releaseUrl!),
-                icon: const Icon(Icons.download_rounded),
-                label: Text('View update ${_latestVersion ?? ''}'),
-                style: FilledButton.styleFrom(backgroundColor: _accent, foregroundColor: const Color(0xFF171311)),
-              )),
-            ],
-            const SizedBox(height: 8),
-            const Text('Made for simple, private, device-to-device sharing.', style: TextStyle(color: _muted, fontSize: 11)),
-          ]),
-        ),
-      ],
-    );
-  }
-
-  String _tr(String key) => _translations[widget.locale.languageCode]?[key] ?? _translations['en']![key] ?? key;
-
-  String _languageName(String code) {
-    switch (code) {
-      case 'zh': return '中文';
-      case 'hi': return 'हिन्दी';
-      case 'es': return 'Español';
-      case 'ar': return 'العربية';
-      default: return 'English';
-    }
-  }
-
   Widget _settingsChoice(IconData icon, String title, String value, VoidCallback onTap) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
     child: Material(

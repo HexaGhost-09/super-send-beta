@@ -11,7 +11,7 @@ const _background = Color(0xFF101114);
 const _surface = Color(0xFF1B1D22);
 const _muted = Color(0xFF9A9CA5);
 const _channel = MethodChannel('com.supersend.app/platform');
-const _appVersion = '0.1.0';
+const _appVersion = '0.1.1';
 const _repositoryUrl = 'https://github.com/HexaGhost-09/super-send-beta';
 const _latestReleaseApi = 'https://api.github.com/repos/HexaGhost-09/super-send-beta/releases/latest';
 
@@ -91,6 +91,7 @@ class _MainShellState extends State<MainShell> {
   String? _latestVersion;
   String? _releaseUrl;
   bool _updateAvailable = false;
+  String _deviceName = 'Loading device name…';
   String _search = '';
   final Set<String> _selectedApps = {};
   final Set<String> _selectedFiles = {};
@@ -99,6 +100,16 @@ class _MainShellState extends State<MainShell> {
   void initState() {
     super.initState();
     _loadApps();
+    _loadDeviceName();
+  }
+
+  Future<void> _loadDeviceName() async {
+    try {
+      final name = await _channel.invokeMethod<String>('getDeviceName');
+      if (mounted && name != null && name.isNotEmpty) setState(() => _deviceName = name);
+    } on PlatformException {
+      if (mounted) setState(() => _deviceName = 'Super Send device');
+    }
   }
 
   Future<void> _loadApps() async {
@@ -214,6 +225,33 @@ class _MainShellState extends State<MainShell> {
   void _startFileTransfer() {
     final files = _files.where((file) => _selectedFiles.contains(file.uri))
       .map((file) => <String, String>{'name': file.name, 'uri': file.uri}).toList();
+    _openTransfer(files);
+  }
+
+  Future<void> _startAppTransfer() async {
+    final selected = _apps.where((app) => _selectedApps.contains(app.packageName)).toList();
+    if (selected.isEmpty) return;
+    final files = <Map<String, String>>[];
+    for (final app in selected) {
+      try {
+        final result = await _channel.invokeMethod<Map<dynamic, dynamic>>('getAppApk', {'packageName': app.packageName});
+        if (result != null && result['uri'] is String && result['name'] is String) {
+          files.add({'name': result['name'] as String, 'uri': result['uri'] as String});
+        }
+      } on PlatformException catch (error) {
+        if (mounted) _notice('Could not prepare ${app.name}: ${error.message ?? 'Unknown error'}');
+      }
+    }
+    if (!mounted) return;
+    if (files.isNotEmpty) {
+      setState(() => _selectedApps.clear());
+      _openTransfer(files);
+    } else {
+      _notice('No APK files could be prepared.');
+    }
+  }
+
+  void _openTransfer(List<Map<String, String>> files) {
     if (files.isEmpty) return;
     showModalBottomSheet<void>(context: context, isScrollControlled: true,
       backgroundColor: _background, builder: (_) => TransferSheet(files: files));
@@ -266,7 +304,7 @@ class _MainShellState extends State<MainShell> {
           ]),
         ),
         const SizedBox(height: 18),
-        _infoTile(Icons.phone_android_rounded, 'Device', 'This device'),
+        _infoTile(Icons.phone_android_rounded, 'Device', _deviceName),
         _infoTile(Icons.cloud_off_rounded, 'Account', 'No account connected'),
       ],
     );
@@ -412,7 +450,7 @@ class _MainShellState extends State<MainShell> {
                 ),
               ),
       ),
-      if (_selectedApps.isNotEmpty) _bottomAction('Share ${_selectedApps.length} apps', () => _notice('App package sharing will be added in a future update.')),
+      if (_selectedApps.isNotEmpty) _bottomAction('Share ${_selectedApps.length} apps', _startAppTransfer),
     ]);
   }
 

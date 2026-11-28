@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Release version (for example v0.0.4)"
+        description: "Release tag (for example v0.0.5)"
         required: true
-        default: "v0.0.4"
+        default: "v0.0.5"
   push:
     tags:
       - "v*"
@@ -62,6 +62,10 @@ jobs:
             git push origin HEAD:main
           fi
 
+      - name: Set release version
+        id: version
+        run: echo "version=${RELEASE_TAG#v}" >> "$GITHUB_OUTPUT"
+
       - name: Build APK
         run: flutter build apk --release
 
@@ -69,15 +73,17 @@ jobs:
         run: flutter build appbundle --release
 
       - name: Name release files
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          cp build/app/outputs/flutter-apk/app-release.apk "build/app/outputs/flutter-apk/Super-Send-${RELEASE_TAG}.apk"
-          cp build/app/outputs/bundle/release/app-release.aab "build/app/outputs/bundle/release/Super-Send-${RELEASE_TAG}.aab"
+          cp build/app/outputs/flutter-apk/app-release.apk "build/app/outputs/flutter-apk/Super-Send-${VERSION}.apk"
+          cp build/app/outputs/bundle/release/app-release.aab "build/app/outputs/bundle/release/Super-Send-${VERSION}.aab"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event_name == 'push' && github.ref_name || inputs.release_tag }}
-          name: Super Send ${{ github.event_name == 'push' && github.ref_name || inputs.release_tag }}
+          name: ${{ steps.version.outputs.version }}
           generate_release_notes: true
           files: |
             build/app/outputs/flutter-apk/Super-Send-*.apk

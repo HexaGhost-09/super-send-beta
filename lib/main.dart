@@ -12,7 +12,7 @@ const _background = Color(0xFF101114);
 const _surface = Color(0xFF1B1D22);
 const _muted = Color(0xFF9A9CA5);
 const _channel = MethodChannel('com.supersend.app/platform');
-const _appVersion = '0.1.4';
+const _appVersion = '0.1.5';
 const _repositoryUrl = 'https://github.com/HexaGhost-09/super-send-beta';
 const _latestReleaseApi = 'https://api.github.com/repos/HexaGhost-09/super-send-beta/releases/latest';
 
@@ -89,11 +89,11 @@ class _SuperSendAppState extends State<SuperSendApp> {
 }
 
 final Map<String, Map<String, String>> _translations = {
-  'en': {'Apps':'Apps','Files':'Files','Profile':'Profile','Settings':'Settings','Preferences':'Preferences','Appearance':'Appearance','Language':'Language','Dark':'Dark','Light':'Light','Choose appearance':'Choose appearance','Choose language':'Choose language','About':'About','Version':'Version','Search apps':'Search apps','Browse your files':'Browse your files','Choose folder':'Choose folder','Pick individual files':'Pick individual files','No files added yet':'No files added yet','Local profile':'Local profile'},
-  'zh': {'Apps':'应用','Files':'文件','Profile':'个人资料','Settings':'设置','Preferences':'偏好设置','Appearance':'外观','Language':'语言','Dark':'深色','Light':'浅色','Choose appearance':'选择外观','Choose language':'选择语言','About':'关于','Version':'版本','Search apps':'搜索应用','Browse your files':'浏览文件','Choose folder':'选择文件夹','Pick individual files':'选择文件','No files added yet':'尚未添加文件','Local profile':'本机资料'},
-  'hi': {'Apps':'ऐप्स','Files':'फ़ाइलें','Profile':'प्रोफ़ाइल','Settings':'सेटिंग्स','Preferences':'प्राथमिकताएँ','Appearance':'दिखावट','Language':'भाषा','Dark':'डार्क','Light':'लाइट','Choose appearance':'थीम चुनें','Choose language':'भाषा चुनें','About':'जानकारी','Version':'संस्करण','Search apps':'ऐप्स खोजें','Browse your files':'फ़ाइलें ब्राउज़ करें','Choose folder':'फ़ोल्डर चुनें','Pick individual files':'फ़ाइलें चुनें','No files added yet':'अभी कोई फ़ाइल नहीं','Local profile':'स्थानीय प्रोफ़ाइल'},
-  'es': {'Apps':'Apps','Files':'Archivos','Profile':'Perfil','Settings':'Ajustes','Preferences':'Preferencias','Appearance':'Apariencia','Language':'Idioma','Dark':'Oscuro','Light':'Claro','Choose appearance':'Elegir apariencia','Choose language':'Elegir idioma','About':'Acerca de','Version':'Versión','Search apps':'Buscar apps','Browse your files':'Explorar archivos','Choose folder':'Elegir carpeta','Pick individual files':'Elegir archivos','No files added yet':'Aún no hay archivos','Local profile':'Perfil local'},
-  'ar': {'Apps':'التطبيقات','Files':'الملفات','Profile':'الملف الشخصي','Settings':'الإعدادات','Preferences':'التفضيلات','Appearance':'المظهر','Language':'اللغة','Dark':'داكن','Light':'فاتح','Choose appearance':'اختر المظهر','Choose language':'اختر اللغة','About':'حول','Version':'الإصدار','Search apps':'البحث عن التطبيقات','Browse your files':'تصفح ملفاتك','Choose folder':'اختر مجلدًا','Pick individual files':'اختر ملفات','No files added yet':'لم تتم إضافة ملفات','Local profile':'الملف المحلي'},
+  'en': {'Home':'Home','More':'More','Apps':'Apps','Files':'Files','Profile':'Profile','Settings':'Settings','Preferences':'Preferences','Appearance':'Appearance','Language':'Language','Dark':'Dark','Light':'Light','Choose appearance':'Choose appearance','Choose language':'Choose language','About':'About','Version':'Version','Search apps':'Search apps','Browse your files':'Browse your files','Choose folder':'Choose folder','Pick individual files':'Pick individual files','No files added yet':'No files added yet','Local profile':'Local profile'},
+  'zh': {'Home':'首页','More':'更多','Apps':'应用','Files':'文件','Profile':'个人资料','Settings':'设置','Preferences':'偏好设置','Appearance':'外观','Language':'语言','Dark':'深色','Light':'浅色','Choose appearance':'选择外观','Choose language':'选择语言','About':'关于','Version':'版本','Search apps':'搜索应用','Browse your files':'浏览文件','Choose folder':'选择文件夹','Pick individual files':'选择文件','No files added yet':'尚未添加文件','Local profile':'本机资料'},
+  'hi': {'Home':'होम','More':'और','Apps':'ऐप्स','Files':'फ़ाइलें','Profile':'प्रोफ़ाइल','Settings':'सेटिंग्स','Preferences':'प्राथमिकताएँ','Appearance':'दिखावट','Language':'भाषा','Dark':'डार्क','Light':'लाइट','Choose appearance':'थीम चुनें','Choose language':'भाषा चुनें','About':'जानकारी','Version':'संस्करण','Search apps':'ऐप्स खोजें','Browse your files':'फ़ाइलें ब्राउज़ करें','Choose folder':'फ़ोल्डर चुनें','Pick individual files':'फ़ाइलें चुनें','No files added yet':'अभी कोई फ़ाइल नहीं','Local profile':'स्थानीय प्रोफ़ाइल'},
+  'es': {'Home':'Inicio','More':'Más','Apps':'Apps','Files':'Archivos','Profile':'Perfil','Settings':'Ajustes','Preferences':'Preferencias','Appearance':'Apariencia','Language':'Idioma','Dark':'Oscuro','Light':'Claro','Choose appearance':'Elegir apariencia','Choose language':'Elegir idioma','About':'Acerca de','Version':'Versión','Search apps':'Buscar apps','Browse your files':'Explorar archivos','Choose folder':'Elegir carpeta','Pick individual files':'Elegir archivos','No files added yet':'Aún no hay archivos','Local profile':'Perfil local'},
+  'ar': {'Home':'الرئيسية','More':'المزيد','Apps':'التطبيقات','Files':'الملفات','Profile':'الملف الشخصي','Settings':'الإعدادات','Preferences':'التفضيلات','Appearance':'المظهر','Language':'اللغة','Dark':'داكن','Light':'فاتح','Choose appearance':'اختر المظهر','Choose language':'اختر اللغة','About':'حول','Version':'الإصدار','Search apps':'البحث عن التطبيقات','Browse your files':'تصفح ملفاتك','Choose folder':'اختر مجلدًا','Pick individual files':'اختر ملفات','No files added yet':'لم تتم إضافة ملفات','Local profile':'الملف المحلي'},
 };
 
 class _InstalledApp {
@@ -333,36 +333,233 @@ class _MainShellState extends State<MainShell> {
 
   @override
   Widget build(BuildContext context) {
-    final titles = [_tr('Apps'), _tr('Files'), _tr('Profile'), _tr('Settings')];
+    final titles = [_tr('Home'), _tr('Apps'), _tr('Files'), _tr('More')];
     final Widget page = switch (_tab) {
-      0 => _buildApps(),
-      1 => _buildFiles(),
-      2 => _buildProfile(),
-      _ => _buildSettings(),
+      0 => _buildHome(),
+      1 => _buildApps(),
+      2 => _buildFiles(),
+      _ => _buildMore(),
     };
     return Scaffold(
       extendBody: true,
-      appBar: AppBar(
+      appBar: _tab == 0 ? null : AppBar(
         titleSpacing: 20,
         title: Text(titles[_tab], style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
-      body: SafeArea(top: false, child: page),
-      floatingActionButton: _tab == 0 ? _buildTransferActions() : null,
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (index) => setState(() => _tab = index),
-        backgroundColor: Theme.of(context).colorScheme.surface,
-        indicatorColor: _accent.withValues(alpha: 0.16),
-        destinations: [
-          NavigationDestination(icon: Icon(Icons.apps_rounded), selectedIcon: Icon(Icons.apps_rounded, color: _accent), label: _tr('Apps')),
-          NavigationDestination(icon: Icon(Icons.folder_outlined), selectedIcon: Icon(Icons.folder_rounded, color: _accent), label: _tr('Files')),
-          NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded, color: _accent), label: _tr('Profile')),
-          NavigationDestination(icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings_rounded, color: _accent), label: _tr('Settings')),
-        ],
+      body: SafeArea(top: _tab != 0, child: page),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          margin: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.96),
+            borderRadius: BorderRadius.circular(32),
+            border: Border.all(color: Theme.of(context).dividerColor.withValues(alpha: 0.12)),
+            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.10), blurRadius: 24, offset: const Offset(0, 8))],
+          ),
+          child: Row(children: [
+            _navItem(0, Icons.home_outlined, Icons.home_rounded, _tr('Home')),
+            _navItem(1, Icons.apps_outlined, Icons.apps_rounded, _tr('Apps')),
+            _navItem(2, Icons.folder_outlined, Icons.folder_rounded, _tr('Files')),
+            _navItem(3, Icons.more_horiz_rounded, Icons.more_horiz_rounded, _tr('More')),
+          ]),
+        ),
       ),
     );
   }
+
+  Widget _navItem(int index, IconData icon, IconData selectedIcon, String label) {
+    final selected = _tab == index;
+    return Expanded(child: InkWell(
+      borderRadius: BorderRadius.circular(26),
+      onTap: () => setState(() => _tab = index),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: BoxDecoration(
+          color: selected ? _accent.withValues(alpha: 0.14) : Colors.transparent,
+          borderRadius: BorderRadius.circular(26),
+        ),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Icon(selected ? selectedIcon : icon, size: 23, color: selected ? _accent : Theme.of(context).colorScheme.onSurface),
+          const SizedBox(height: 3),
+          Text(label, style: TextStyle(fontSize: 10, fontWeight: selected ? FontWeight.w700 : FontWeight.w500, color: Theme.of(context).colorScheme.onSurface)),
+        ]),
+      ),
+    ));
+  }
+
+  Widget _buildHome() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final surface = Theme.of(context).colorScheme.surface;
+    final onSurface = Theme.of(context).colorScheme.onSurface;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 110),
+      children: [
+        Row(children: [
+          Container(
+            width: 42, height: 42,
+            decoration: BoxDecoration(color: _accent.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(14)),
+            child: const Icon(Icons.bolt_rounded, color: _accent, size: 26),
+          ),
+          const SizedBox(width: 11),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Super Send', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: onSurface, letterSpacing: -0.6)),
+            Text('Share nearby. Stay private.', style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          ])),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            decoration: BoxDecoration(color: isDark ? const Color(0xFF202A27) : const Color(0xFFEAF6EF), borderRadius: BorderRadius.circular(20)),
+            child: const Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.wifi_tethering_rounded, size: 13, color: Color(0xFF198754)),
+              SizedBox(width: 5),
+              Text('Ready to share', style: TextStyle(fontSize: 10, color: Color(0xFF198754), fontWeight: FontWeight.w700)),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 22),
+        TextField(
+          onTap: () => setState(() => _tab = 1),
+          readOnly: true,
+          decoration: InputDecoration(
+            hintText: 'Search apps, files and more',
+            prefixIcon: const Icon(Icons.search_rounded),
+            suffixIcon: const Icon(Icons.tune_rounded, size: 19),
+            filled: true,
+            fillColor: surface,
+            contentPadding: const EdgeInsets.symmetric(vertical: 15),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none),
+          ),
+        ),
+        const SizedBox(height: 20),
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFF4DDE8), Color(0xFFE5E4F5), Color(0xFFDCEAF1)]),
+            borderRadius: BorderRadius.circular(28),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Your files, moving freely.', style: TextStyle(color: Color(0xFF21172C), fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+            const SizedBox(height: 5),
+            const Text('Fast local sharing. No internet required.', style: TextStyle(color: Color(0xFF51475B), fontSize: 12)),
+            const SizedBox(height: 18),
+            Row(children: [
+              Expanded(child: _homeActionCard(
+                icon: Icons.arrow_upward_rounded, title: 'Send', subtitle: 'Share files',
+                background: Colors.white.withValues(alpha: 0.82), foreground: const Color(0xFF21172C),
+                onTap: _quickShare,
+              )),
+              const SizedBox(width: 12),
+              Expanded(child: _homeActionCard(
+                icon: Icons.arrow_downward_rounded, title: 'Receive', subtitle: 'Get files',
+                background: const Color(0xFF21172C), foreground: Colors.white,
+                onTap: _openReceive,
+              )),
+            ]),
+          ]),
+        ),
+        const SizedBox(height: 25),
+        Row(children: [
+          Text('Quick access', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: onSurface, letterSpacing: -0.5)),
+          const Spacer(),
+          TextButton(onPressed: () => setState(() => _tab = 1), child: const Text('View apps')),
+        ]),
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(child: _quickTile(Icons.apps_rounded, 'Installed apps', '${_apps.length} available', () => setState(() => _tab = 1))),
+          const SizedBox(width: 12),
+          Expanded(child: _quickTile(Icons.folder_copy_outlined, 'Your files', '${_files.length} selected', () => setState(() => _tab = 2))),
+        ]),
+        const SizedBox(height: 24),
+        Row(children: [
+          Text('Your device', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: onSurface, letterSpacing: -0.5)),
+          const Spacer(),
+          Text('LOCAL ONLY', style: TextStyle(fontSize: 9, letterSpacing: 1.1, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        ]),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.all(15),
+          decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(20)),
+          child: Row(children: [
+            Container(width: 44, height: 44, decoration: BoxDecoration(color: _accent.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.phone_android_rounded, color: _accent)),
+            const SizedBox(width: 12),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(_deviceName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, color: onSurface, fontSize: 13)),
+              Text('This device • Ready for a transfer', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 11)),
+            ])),
+            Icon(Icons.check_circle_rounded, color: const Color(0xFF269B67), size: 20),
+          ]),
+        ),
+        const SizedBox(height: 22),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(color: isDark ? const Color(0xFF1C2025) : const Color(0xFFF1F0F5), borderRadius: BorderRadius.circular(18)),
+          child: Row(children: [
+            const Icon(Icons.lock_outline_rounded, color: _accent, size: 22),
+            const SizedBox(width: 10),
+            Expanded(child: Text('Private by design. Your transfers stay on your local network.', style: TextStyle(color: onSurface, fontSize: 11, height: 1.4, fontWeight: FontWeight.w500))),
+          ]),
+        ),
+      ],
+    );
+  }
+
+  Widget _homeActionCard({required IconData icon, required String title, required String subtitle, required Color background, required Color foreground, required VoidCallback onTap}) =>
+    Material(
+      color: background,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.all(15),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(icon, color: foreground, size: 23),
+            const SizedBox(height: 15),
+            Text(title, style: TextStyle(color: foreground, fontSize: 18, fontWeight: FontWeight.w800)),
+            Text(subtitle, style: TextStyle(color: foreground.withValues(alpha: 0.72), fontSize: 11)),
+          ]),
+        ),
+      ),
+    );
+
+  Widget _quickTile(IconData icon, String title, String subtitle, VoidCallback onTap) =>
+    Material(
+      color: Theme.of(context).colorScheme.surface,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.all(15),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(icon, color: _accent, size: 25),
+            const SizedBox(height: 14),
+            Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 3),
+            Text(subtitle, style: const TextStyle(color: _muted, fontSize: 10)),
+          ]),
+        ),
+      ),
+    );
+
+  Widget _buildMore() => ListView(
+    padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
+    children: [
+      _buildProfile(),
+      const SizedBox(height: 8),
+      Text('Preferences', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1)),
+      const SizedBox(height: 10),
+      _settingsChoice(Icons.palette_outlined, _tr('Appearance'), widget.themeMode == ThemeMode.dark ? _tr('Dark') : _tr('Light'), () => _chooseTheme(context)),
+      _settingsChoice(Icons.language_rounded, _tr('Language'), _languageName(widget.locale.languageCode), () => _chooseLanguage(context)),
+      const SizedBox(height: 16),
+      Text('About', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1)),
+      const SizedBox(height: 10),
+      _settingsChoice(Icons.info_outline_rounded, 'Version', _appVersion, () => _checkForUpdates()),
+      _settingsChoice(Icons.code_rounded, 'Source code', 'Open GitHub repository', () => _openExternal(_repositoryUrl)),
+    ],
+  );
 
   Widget _buildTransferActions() => Padding(
     padding: const EdgeInsets.only(bottom: 8),

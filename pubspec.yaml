@@ -2,7 +2,7 @@ name: super_send_beta
 description: "Super Send"
 publish_to: 'none'
 
-version: 0.1.1+11
+version: 0.1.2+12
 
 environment:
   sdk: ^3.14.0

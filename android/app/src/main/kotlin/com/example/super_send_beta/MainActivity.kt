@@ -211,7 +211,7 @@ class MainActivity : FlutterActivity() {
             try {
                 val received = payload.asFile()
                 val input = contentResolver.openInputStream(received.uri) ?: throw IllegalStateException("Cannot open received file")
-                val name = received.name?.takeIf { it.isNotBlank() } ?: "Super-Send-file"
+                val name: String = received.name?.toString()?.takeIf { value: String -> value.isNotBlank() } ?: "Super-Send-file"
                 val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase()) ?: "application/octet-stream"
                 var savedUri: Uri?
                 input.use { source ->

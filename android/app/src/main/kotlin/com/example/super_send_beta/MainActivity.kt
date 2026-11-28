@@ -38,6 +38,8 @@ class MainActivity : FlutterActivity() {
     private var permissionResult: MethodChannel.Result? = null
     private var eventSink: EventChannel.EventSink? = null
     private val incomingPayloads = ConcurrentHashMap<Long, Payload>()
+    private val completedIncomingPayloads = ConcurrentHashMap<Long, Payload>()
+    private val incomingFileNames = ConcurrentHashMap<Long, String>()
     private val outgoingDescriptors = ConcurrentHashMap<Long, android.os.ParcelFileDescriptor>()
     private val connectedEndpoints = ConcurrentHashMap.newKeySet<String>()
     private val connectionsClient by lazy { Nearby.getConnectionsClient(this) }
@@ -156,29 +158,65 @@ class MainActivity : FlutterActivity() {
 
     private val payloadCallback = object : PayloadCallback() {
         override fun onPayloadReceived(endpointId: String, payload: Payload) {
-            if (payload.type == Payload.Type.FILE) {
-                incomingPayloads[payload.id] = payload
-                emit(mapOf("event" to "payloadStarted", "payloadId" to payload.id, "name" to (payload.asFile()?.name ?: "File")))
+            when (payload.type) {
+                Payload.Type.FILE -> {
+                    incomingPayloads[payload.id] = payload
+                    emit(mapOf("event" to "payloadStarted", "payloadId" to payload.id, "name" to "File"))
+                }
+                Payload.Type.BYTES -> {
+                    val metadata = payload.asBytes()?.toString(Charsets.UTF_8)
+                    val separator = metadata?.indexOf(':') ?: -1
+                    if (separator > 0) {
+                        val fileId = metadata!!.substring(0, separator).toLongOrNull()
+                        val fileName = metadata.substring(separator + 1).takeIf { it.isNotBlank() }
+                        if (fileId != null && fileName != null) {
+                            incomingFileNames[fileId] = fileName
+                            processCompletedIncomingPayload(fileId)
+                        }
+                    }
+                    payload.close()
+                }
+                else -> payload.close()
             }
         }
         override fun onPayloadTransferUpdate(endpointId: String, update: PayloadTransferUpdate) {
-            val incoming = incomingPayloads.containsKey(update.payloadId)
+            val incoming = incomingPayloads.containsKey(update.payloadId) || completedIncomingPayloads.containsKey(update.payloadId)
             emit(mapOf("event" to "transferProgress", "direction" to if (incoming) "incoming" else "outgoing",
                 "payloadId" to update.payloadId, "bytesTransferred" to update.bytesTransferred, "totalBytes" to update.totalBytes, "status" to update.status))
             when (update.status) {
                 PayloadTransferUpdate.Status.SUCCESS -> {
                     val payload = incomingPayloads.remove(update.payloadId)
-                    if (payload != null) saveIncomingPayload(payload)
+                    if (payload != null) {
+                        completedIncomingPayloads[update.payloadId] = payload
+                        processCompletedIncomingPayload(update.payloadId)
+                    }
                     outgoingDescriptors.remove(update.payloadId)?.close()
                     if (!incoming) emit(mapOf("event" to "transferComplete", "payloadId" to update.payloadId))
                 }
                 PayloadTransferUpdate.Status.FAILURE -> {
-                    incomingPayloads.remove(update.payloadId)?.close(); outgoingDescriptors.remove(update.payloadId)?.close()
+                    incomingPayloads.remove(update.payloadId)?.close()
+                    completedIncomingPayloads.remove(update.payloadId)?.close()
+                    incomingFileNames.remove(update.payloadId)
+                    outgoingDescriptors.remove(update.payloadId)?.close()
                     emit(mapOf("event" to "error", "message" to "A file could not be transferred."))
                 }
-                PayloadTransferUpdate.Status.CANCELED -> { incomingPayloads.remove(update.payloadId)?.close(); outgoingDescriptors.remove(update.payloadId)?.close() }
+                PayloadTransferUpdate.Status.CANCELED -> {
+                    incomingPayloads.remove(update.payloadId)?.close()
+                    completedIncomingPayloads.remove(update.payloadId)?.close()
+                    incomingFileNames.remove(update.payloadId)
+                    outgoingDescriptors.remove(update.payloadId)?.close()
+                }
                 else -> Unit
             }
+        }
+    }
+
+    private fun processCompletedIncomingPayload(payloadId: Long) {
+        val payload = completedIncomingPayloads[payloadId] ?: return
+        val name = incomingFileNames[payloadId] ?: return
+        if (completedIncomingPayloads.remove(payloadId, payload)) {
+            incomingFileNames.remove(payloadId)
+            saveIncomingPayload(payload, name)
         }
     }
 
@@ -196,6 +234,10 @@ class MainActivity : FlutterActivity() {
                 val payload = Payload.fromFile(descriptor)
                 payload.setFileName(name)
                 outgoingDescriptors[payload.id] = descriptor
+                val metadata = Payload.fromBytes("${payload.id}:$name".toByteArray(Charsets.UTF_8))
+                connectionsClient.sendPayload(endpointId, metadata).addOnFailureListener {
+                    emit(mapOf("event" to "error", "message" to "Could not send file details for $name: ${it.localizedMessage}"))
+                }
                 connectionsClient.sendPayload(endpointId, payload).addOnFailureListener {
                     outgoingDescriptors.remove(payload.id)?.close()
                     emit(mapOf("event" to "error", "message" to "Could not send $name: ${it.localizedMessage}"))
@@ -206,12 +248,12 @@ class MainActivity : FlutterActivity() {
         } catch (e: Exception) { result.error("SEND_FAILED", e.localizedMessage, null) }
     }
 
-    private fun saveIncomingPayload(payload: Payload) {
+    private fun saveIncomingPayload(payload: Payload, name: String) {
         Thread {
             try {
                 val received = payload.asFile()
-                val input = contentResolver.openInputStream(received.uri) ?: throw IllegalStateException("Cannot open received file")
-                val name: String = received.name?.toString()?.takeIf { value: String -> value.isNotBlank() } ?: "Super-Send-file"
+                val receivedUri = received.asUri() ?: throw IllegalStateException("Nearby did not provide a received file URI")
+                val input = contentResolver.openInputStream(receivedUri) ?: throw IllegalStateException("Cannot open received file")
                 val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase()) ?: "application/octet-stream"
                 var savedUri: Uri?
                 input.use { source ->
@@ -281,6 +323,8 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         connectionsClient.stopAdvertising(); connectionsClient.stopDiscovery(); connectionsClient.stopAllEndpoints()
+        incomingPayloads.values.forEach { it.close() }
+        completedIncomingPayloads.values.forEach { it.close() }
         outgoingDescriptors.values.forEach { it.close() }
         super.onDestroy()
     }

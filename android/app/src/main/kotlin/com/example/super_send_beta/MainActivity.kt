@@ -18,6 +18,7 @@ import android.webkit.MimeTypeMap
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.documentfile.provider.DocumentFile
 import androidx.core.view.WindowCompat
 import com.google.android.gms.nearby.Nearby
 import com.google.android.gms.nearby.connection.*
@@ -34,6 +35,8 @@ class MainActivity : FlutterActivity() {
     private val serviceId = "com.supersend.app"
     private var pendingFileResult: MethodChannel.Result? = null
     private val pickFilesRequest = 4207
+    private val pickFolderRequest = 4209
+    private var pendingFolderResult: MethodChannel.Result? = null
     private val nearbyPermissionRequest = 4208
     private var permissionAction: (() -> Unit)? = null
     private var permissionResult: MethodChannel.Result? = null
@@ -74,6 +77,7 @@ class MainActivity : FlutterActivity() {
                     else { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))); result.success(true) }
                 } catch (e: Exception) { result.error("OPEN_URL_FAILED", e.localizedMessage, null) }
                 "pickFiles" -> openFilePicker(result)
+                "browseFolder" -> openOrListFolder(result)
                 "startReceiving" -> withNearbyPermissions(result) {
                     connectionsClient.startAdvertising(deviceDisplayName(), serviceId, connectionCallback,
                         AdvertisingOptions.Builder().setStrategy(Strategy.P2P_POINT_TO_POINT).build())
@@ -139,6 +143,28 @@ class MainActivity : FlutterActivity() {
             val uri = FileProvider.getUriForFile(this, "com.supersend.app.fileprovider", destination)
             mapOf("name" to destination.name, "uri" to uri.toString(), "size" to destination.length(), "mimeType" to "application/vnd.android.package-archive")
         }
+    }
+
+    private fun openOrListFolder(result: MethodChannel.Result) {
+        val saved = getSharedPreferences("super_send_files", MODE_PRIVATE).getString("tree_uri", null)
+        if (!saved.isNullOrBlank()) {
+            try { result.success(listFolderFiles(Uri.parse(saved))) }
+            catch (e: Exception) { result.error("FOLDER_READ_FAILED", e.localizedMessage, null) }
+            return
+        }
+        if (pendingFolderResult != null) { result.error("PICKER_BUSY", "A folder picker is already open", null); return }
+        pendingFolderResult = result
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+        try { startActivityForResult(intent, pickFolderRequest) }
+        catch (e: Exception) { pendingFolderResult = null; result.error("FOLDER_PICKER_UNAVAILABLE", e.localizedMessage, null) }
+    }
+
+    private fun listFolderFiles(treeUri: Uri): List<Map<String, Any>> {
+        val root = DocumentFile.fromTreeUri(this, treeUri) ?: throw IllegalStateException("Selected folder is unavailable")
+        if (!root.canRead()) throw SecurityException("Folder access was not granted")
+        return root.listFiles().filter { it.isFile && it.canRead() }
+            .sortedByDescending { it.lastModified() }
+            .map { fileDetails(it.uri) + mapOf("isDirectory" to false) }
     }
 
     private fun openFilePicker(result: MethodChannel.Result) {
@@ -318,6 +344,19 @@ class MainActivity : FlutterActivity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == pickFolderRequest) {
+            val callback = pendingFolderResult ?: return
+            pendingFolderResult = null
+            if (resultCode != RESULT_OK || data?.data == null) { callback.success(emptyList<Map<String, Any>>()); return }
+            try {
+                val treeUri = data.data!!
+                val flags = data.flags and (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                contentResolver.takePersistableUriPermission(treeUri, flags)
+                getSharedPreferences("super_send_files", MODE_PRIVATE).edit().putString("tree_uri", treeUri.toString()).apply()
+                callback.success(listFolderFiles(treeUri))
+            } catch (e: Exception) { callback.error("FOLDER_READ_FAILED", e.localizedMessage, null) }
+            return
+        }
         if (requestCode != pickFilesRequest) return
         val callback = pendingFileResult ?: return
         pendingFileResult = null

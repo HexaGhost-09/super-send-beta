@@ -99,9 +99,6 @@ class _MainShellState extends State<MainShell> {
   void initState() {
     super.initState();
     _loadApps();
-    Future<void>.delayed(const Duration(seconds: 8), () {
-      if (mounted) _checkForUpdates(silent: true);
-    });
   }
 
   Future<void> _loadApps() async {

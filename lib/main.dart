@@ -356,7 +356,7 @@ class _MainShellState extends State<MainShell> {
         onDestinationSelected: (index) => setState(() => _tab = index),
         backgroundColor: Theme.of(context).colorScheme.surface,
         indicatorColor: _accent.withValues(alpha: 0.16),
-        destinations: const [
+        destinations: [
           NavigationDestination(icon: Icon(Icons.apps_rounded), selectedIcon: Icon(Icons.apps_rounded, color: _accent), label: _tr('Apps')),
           NavigationDestination(icon: Icon(Icons.folder_outlined), selectedIcon: Icon(Icons.folder_rounded, color: _accent), label: _tr('Files')),
           NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded, color: _accent), label: _tr('Profile')),

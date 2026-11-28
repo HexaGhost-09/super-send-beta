@@ -17,6 +17,7 @@ import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
 import com.google.android.gms.nearby.Nearby
 import com.google.android.gms.nearby.connection.*
@@ -62,6 +63,11 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName).setMethodCallHandler { call, result ->
             when (call.method) {
                 "getInstalledApps" -> try { result.success(loadLaunchableApps()) } catch (e: Exception) { result.error("APP_QUERY_FAILED", e.message, null) }
+                "getDeviceName" -> try { result.success(deviceDisplayName()) } catch (e: Exception) { result.error("DEVICE_NAME_FAILED", e.message, null) }
+                "getAppApk" -> try {
+                    val packageName = call.argument<String>("packageName") ?: throw IllegalArgumentException("Missing package name")
+                    result.success(collectAppApk(packageName))
+                } catch (e: Exception) { result.error("APK_EXPORT_FAILED", e.localizedMessage, null) }
                 "openUrl" -> try {
                     val url = call.argument<String>("url")
                     if (url.isNullOrBlank() || !(url.startsWith("https://") || url.startsWith("http://"))) result.error("INVALID_URL", "A valid web link is required.", null)
@@ -69,7 +75,7 @@ class MainActivity : FlutterActivity() {
                 } catch (e: Exception) { result.error("OPEN_URL_FAILED", e.localizedMessage, null) }
                 "pickFiles" -> openFilePicker(result)
                 "startReceiving" -> withNearbyPermissions(result) {
-                    connectionsClient.startAdvertising(Build.MODEL ?: "Android", serviceId, connectionCallback,
+                    connectionsClient.startAdvertising(deviceDisplayName(), serviceId, connectionCallback,
                         AdvertisingOptions.Builder().setStrategy(Strategy.P2P_POINT_TO_POINT).build())
                         .addOnSuccessListener { result.success(true) }.addOnFailureListener { result.error("ADVERTISE_FAILED", it.localizedMessage, null) }
                 }
@@ -81,7 +87,7 @@ class MainActivity : FlutterActivity() {
                 "connect" -> {
                     val id = call.argument<String>("endpointId")
                     if (id.isNullOrBlank()) result.error("INVALID_DEVICE", "Missing device identifier", null)
-                    else connectionsClient.requestConnection(Build.MODEL ?: "Android", id, connectionCallback)
+                    else connectionsClient.requestConnection(deviceDisplayName(), id, connectionCallback)
                         .addOnSuccessListener { result.success(true) }.addOnFailureListener { result.error("CONNECT_FAILED", it.localizedMessage, null) }
                 }
                 "acceptConnection" -> {
@@ -106,6 +112,29 @@ class MainActivity : FlutterActivity() {
                 override fun onListen(arguments: Any?, events: EventChannel.EventSink?) { eventSink = events }
                 override fun onCancel(arguments: Any?) { eventSink = null }
             })
+    }
+
+    private fun deviceDisplayName(): String {
+        val prefs = getSharedPreferences("super_send_identity", MODE_PRIVATE)
+        val existing = prefs.getString("device_name", null)
+        if (!existing.isNullOrBlank()) return existing
+        val names = listOf("Falcon", "Nova", "Pixel", "Comet", "Raven", "Orion", "Cobra", "Echo", "Atlas", "Phoenix")
+        val generated = "${names.random()}#${(1000..9999).random()}"
+        prefs.edit().putString("device_name", generated).apply()
+        return generated
+    }
+
+    private fun collectAppApk(packageName: String): Map<String, Any> {
+        val appInfo = packageManager.getApplicationInfo(packageName, 0)
+        val label = packageManager.getApplicationLabel(appInfo).toString()
+            .replace(Regex("[^A-Za-z0-9._ -]"), "").trim().ifBlank { packageName }
+        val source = File(appInfo.sourceDir)
+        if (!source.exists() || !source.isFile) throw IllegalStateException("Installed APK is unavailable")
+        val exportDir = File(cacheDir, "shared_apks").apply { mkdirs() }
+        val destination = File(exportDir, "${label.take(48)}.apk")
+        source.inputStream().use { input -> FileOutputStream(destination).use { output -> input.copyTo(output) } }
+        val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider".let { "com.supersend.app.fileprovider" }, destination)
+        return mapOf("name" to destination.name, "uri" to uri.toString(), "size" to destination.length(), "mimeType" to "application/vnd.android.package-archive")
     }
 
     private fun openFilePicker(result: MethodChannel.Result) {

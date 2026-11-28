@@ -90,7 +90,7 @@ class _SuperSendAppState extends State<SuperSendApp> {
   );
 }
 
-const Map<String, Map<String, String>> _translations = {
+final Map<String, Map<String, String>> _translations = {
   'en': {'Apps':'Apps','Files':'Files','Profile':'Profile','Settings':'Settings','Preferences':'Preferences','Appearance':'Appearance','Language':'Language','Dark':'Dark','Light':'Light','Choose appearance':'Choose appearance','Choose language':'Choose language','About':'About','Version':'Version','Search apps':'Search apps','Browse your files':'Browse your files','Choose folder':'Choose folder','Pick individual files':'Pick individual files','No files added yet':'No files added yet','Local profile':'Local profile'},
   'zh': {'Apps':'应用','Files':'文件','Profile':'个人资料','Settings':'设置','Preferences':'偏好设置','Appearance':'外观','Language':'语言','Dark':'深色','Light':'浅色','Choose appearance':'选择外观','Choose language':'选择语言','About':'关于','Version':'版本','Search apps':'搜索应用','Browse your files':'浏览文件','Choose folder':'选择文件夹','Pick individual files':'选择文件','No files added yet':'尚未添加文件','Local profile':'本机资料'},
   'hi': {'Apps':'ऐप्स','Files':'फ़ाइलें','Profile':'प्रोफ़ाइल','Settings':'सेटिंग्स','Preferences':'प्राथमिकताएँ','Appearance':'दिखावट','Language':'भाषा','Dark':'डार्क','Light':'लाइट','Choose appearance':'थीम चुनें','Choose language':'भाषा चुनें','About':'जानकारी','Version':'संस्करण','Search apps':'ऐप्स खोजें','Browse your files':'फ़ाइलें ब्राउज़ करें','Choose folder':'फ़ोल्डर चुनें','Pick individual files':'फ़ाइलें चुनें','No files added yet':'अभी कोई फ़ाइल नहीं','Local profile':'स्थानीय प्रोफ़ाइल'},
@@ -501,7 +501,15 @@ class _MainShellState extends State<MainShell> {
 
   String _tr(String key) => _translations[widget.locale.languageCode]?[key] ?? _translations['en']![key] ?? key;
 
-  String _languageName(String code) => {'en':'English','zh':'中文','hi':'हिन्दी','es':'Español','ar':'العربية'}[code] ?? 'English';
+  String _languageName(String code) {
+    switch (code) {
+      case 'zh': return '中文';
+      case 'hi': return 'हिन्दी';
+      case 'es': return 'Español';
+      case 'ar': return 'العربية';
+      default: return 'English';
+    }
+  }
 
   Widget _settingsChoice(IconData icon, String title, String value, VoidCallback onTap) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
@@ -530,7 +538,7 @@ class _MainShellState extends State<MainShell> {
   }
 
   void _chooseLanguage(BuildContext context) {
-    const languages = [Locale('en'), Locale('zh'), Locale('hi'), Locale('es'), Locale('ar')];
+    final languages = [Locale('en'), Locale('zh'), Locale('hi'), Locale('es'), Locale('ar')];
     showModalBottomSheet<void>(context: context, builder: (sheetContext) => SafeArea(child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [

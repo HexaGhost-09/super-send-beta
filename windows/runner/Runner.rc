@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.example" "\0"
-            VALUE "FileDescription", "super_send_beta" "\0"
+            VALUE "CompanyName", "Super Send Beta" "\0"
+            VALUE "FileDescription", "Super Send Beta" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "super_send_beta" "\0"
+            VALUE "InternalName", "Super Send Beta" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.example. All rights reserved." "\0"
-            VALUE "OriginalFilename", "super_send_beta.exe" "\0"
-            VALUE "ProductName", "super_send_beta" "\0"
+            VALUE "OriginalFilename", "Super Send Beta.exe" "\0"
+            VALUE "ProductName", "Super Send Beta" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

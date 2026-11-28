@@ -251,7 +251,7 @@ class MainActivity : FlutterActivity() {
     private fun saveIncomingPayload(payload: Payload, name: String) {
         Thread {
             try {
-                val received = payload.asFile()
+                val received = payload.asFile() ?: throw IllegalStateException("Nearby did not provide a received file")
                 val receivedUri = received.asUri() ?: throw IllegalStateException("Nearby did not provide a received file URI")
                 val input = contentResolver.openInputStream(receivedUri) ?: throw IllegalStateException("Cannot open received file")
                 val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase()) ?: "application/octet-stream"

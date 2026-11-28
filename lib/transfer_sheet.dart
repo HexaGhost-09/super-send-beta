@@ -19,16 +19,22 @@ class _TransferSheetState extends State<TransferSheet> {
   StreamSubscription<dynamic>? _subscription;
   final Map<String, String> _devices = {};
   String? _connectedEndpoint, _requestEndpoint;
-  String _requestName = '', _digits = '';
+  String _connectedName = '', _requestName = '', _digits = '';
   String _status = 'Choose Send or Receive to find nearby devices.';
   double? _progress;
-  bool _busy = false, _sent = false;
+  bool _busy = false, _sent = false, _disconnected = false;
 
   @override
   void initState() {
     super.initState();
     _subscription = _events.receiveBroadcastStream().listen(_onEvent, onError: (Object e) {
-      if (mounted) setState(() => _status = 'Connection error: $e');
+      if (mounted) setState(() {
+        _connectedEndpoint = null;
+        _requestEndpoint = null;
+        _sent = false;
+        _disconnected = true;
+        _status = 'Disconnected. Start again to reconnect.';
+      });
     });
   }
 
@@ -45,8 +51,11 @@ class _TransferSheetState extends State<TransferSheet> {
     setState(() {
       switch (event) {
         case 'deviceFound':
-          _devices[value['endpointId'] as String] = value['name'] as String? ?? 'Android device';
-          _status = 'Nearby devices found. Select one to connect.';
+          final id = value['endpointId'] as String?;
+          if (id != null && id != _connectedEndpoint) {
+            _devices[id] = value['name'] as String? ?? 'Android device';
+            _status = 'Nearby devices found. Select one to connect.';
+          }
           break;
         case 'deviceLost':
           _devices.remove(value['endpointId']);
@@ -59,8 +68,11 @@ class _TransferSheetState extends State<TransferSheet> {
           break;
         case 'connected':
           _connectedEndpoint = value['endpointId'] as String?;
+          _connectedName = _requestName.isNotEmpty ? _requestName : 'Nearby device';
           _requestEndpoint = null;
-          _status = 'Connected. Preparing transfer…';
+          _disconnected = false;
+          _devices.remove(_connectedEndpoint);
+          _status = 'Connected to $_connectedName.';
           break;
         case 'transferProgress':
           final total = (value['totalBytes'] as num?)?.toDouble() ?? 0;
@@ -77,12 +89,19 @@ class _TransferSheetState extends State<TransferSheet> {
           _status = 'Transfer completed.';
           break;
         case 'error':
-          _status = value['message'] as String? ?? 'Transfer failed.';
+          _connectedEndpoint = null;
+          _requestEndpoint = null;
+          _sent = false;
+          _disconnected = true;
+          _status = 'Disconnected. ${value['message'] as String? ?? 'Connection failed.'} Reconnect to try again.';
           _busy = false;
           break;
         case 'disconnected':
           _connectedEndpoint = null;
-          _status = 'Device disconnected.';
+          _requestEndpoint = null;
+          _sent = false;
+          _disconnected = true;
+          _status = 'Disconnected. Start again to reconnect.';
           break;
       }
     });
@@ -94,9 +113,40 @@ class _TransferSheetState extends State<TransferSheet> {
     try {
       await _platform.invokeMethod<Object?>(method, args);
       if (!mounted) return;
-      setState(() { _busy = false; if (method == 'startReceiving') _status = 'Ready to receive. Keep this screen open.'; if (method == 'startDiscovery') _status = 'Looking for nearby Super Send devices…'; });
+      setState(() {
+        _busy = false;
+        if (method == 'startReceiving') { _disconnected = false; _status = 'Ready to receive. Keep this screen open.'; }
+        if (method == 'startDiscovery') { _disconnected = false; _status = 'Looking for nearby Super Send devices…'; }
+      });
     } on PlatformException catch (e) {
-      if (mounted) setState(() { _busy = false; _status = e.message ?? 'Could not start nearby sharing.'; });
+      if (mounted) setState(() {
+        _busy = false;
+        _connectedEndpoint = null;
+        _requestEndpoint = null;
+        _sent = false;
+        _disconnected = true;
+        _status = 'Disconnected. ${e.message ?? 'Could not start nearby sharing.'} Start again to reconnect.';
+      });
+    }
+  }
+
+  Future<void> _disconnect() async {
+    final endpoint = _connectedEndpoint;
+    if (endpoint == null) return;
+    setState(() { _busy = true; _status = 'Disconnecting…'; });
+    try {
+      await _platform.invokeMethod<void>('disconnect', {'endpointId': endpoint});
+      if (!mounted) return;
+      setState(() {
+        _connectedEndpoint = null;
+        _connectedName = '';
+        _sent = false;
+        _busy = false;
+        _disconnected = true;
+        _status = 'Disconnected. Start again to reconnect.';
+      });
+    } on PlatformException catch (e) {
+      if (mounted) setState(() { _busy = false; _status = 'Could not disconnect: ${e.message ?? 'Unknown error'}'; });
     }
   }
 
@@ -123,11 +173,24 @@ class _TransferSheetState extends State<TransferSheet> {
           const SizedBox(height: 6),
           Text('Verify this code on both devices: $_digits', style: const TextStyle(color: _accent, fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: 2)),
           Row(children: [
-            Expanded(child: OutlinedButton(onPressed: _busy ? null : () async { await _run('rejectConnection', args: {'endpointId': _requestEndpoint}); if (mounted) setState(() => _requestEndpoint = null); }, child: const Text('Reject'))),
+            Expanded(child: OutlinedButton(onPressed: _busy ? null : () async { final id = _requestEndpoint; if (id != null) await _run('rejectConnection', args: {'endpointId': id}); if (mounted) setState(() => _requestEndpoint = null); }, child: const Text('Reject'))),
             const SizedBox(width: 10),
             Expanded(child: FilledButton(onPressed: _busy ? null : () async { final id = _requestEndpoint; if (id != null) await _run('acceptConnection', args: {'endpointId': id}); }, style: FilledButton.styleFrom(backgroundColor: _accent, foregroundColor: Colors.black), child: const Text('Accept'))),
           ]),
         ])),
+        if (_connectedEndpoint != null) Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(16)),
+          child: Row(children: [
+            const CircleAvatar(backgroundColor: Color(0x223FCB83), child: Icon(Icons.phone_android_rounded, color: Color(0xFF3FCB83))),
+            const SizedBox(width: 10),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(_connectedName, style: const TextStyle(fontWeight: FontWeight.w700)),
+              const Text('Connected', style: TextStyle(color: Color(0xFF3FCB83), fontSize: 12)),
+            ])),
+            OutlinedButton(onPressed: _busy ? null : _disconnect, child: const Text('Disconnect')),
+          ]),
+        ),
         if (_connectedEndpoint == null && _requestEndpoint == null) ...[
           Row(children: [
             Expanded(child: OutlinedButton.icon(onPressed: _busy ? null : () => _run('startDiscovery'), icon: const Icon(Icons.search_rounded), label: const Text('Send'))),
@@ -138,6 +201,7 @@ class _TransferSheetState extends State<TransferSheet> {
             const SizedBox(height: 14), const Text('Nearby devices', style: TextStyle(fontWeight: FontWeight.w700)),
             ..._devices.entries.map((entry) => ListTile(contentPadding: EdgeInsets.zero, leading: const CircleAvatar(backgroundColor: _surface, child: Icon(Icons.phone_android_rounded, color: _accent)), title: Text(entry.value), subtitle: const Text('Tap to connect', style: TextStyle(color: _muted, fontSize: 12)), trailing: const Icon(Icons.chevron_right_rounded), onTap: _busy ? null : () => _run('connect', args: {'endpointId': entry.key}))),
           ],
+          if (_disconnected) const Padding(padding: EdgeInsets.only(top: 8), child: Text('Connection ended. Choose Send or Receive to connect from the beginning.', style: TextStyle(color: _muted, fontSize: 12))),
         ],
         if (_connectedEndpoint != null && widget.files.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text('${widget.files.length} file(s) queued', style: const TextStyle(color: _muted, fontSize: 12))),
         const SizedBox(height: 8),

@@ -141,7 +141,7 @@ class _TransferSheetState extends State<TransferSheet> {
         ],
         if (_connectedEndpoint != null && widget.files.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text('${widget.files.length} file(s) queued', style: const TextStyle(color: _muted, fontSize: 12))),
         const SizedBox(height: 8),
-        const Text('Nearby Connections creates an encrypted peer-to-peer link. Keep both devices nearby and Super Send open.', style: TextStyle(color: _muted, fontSize: 11, height: 1.35)),
+        const Text('Super Send uses Nearby Connections to establish an encrypted high-bandwidth peer-to-peer link, using Wi-Fi transports when available. Bluetooth may assist discovery; file data travels over the negotiated high-speed link.', style: TextStyle(color: _muted, fontSize: 11, height: 1.35)),
       ]),
     ),
   );

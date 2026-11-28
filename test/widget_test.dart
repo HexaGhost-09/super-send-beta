@@ -72,7 +72,7 @@ void main() {
 
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
-    expect(find.text('Version 0.1.3'), findsOneWidget);
+    expect(find.text('Version 0.1.4'), findsOneWidget);
   });
 
   testWidgets('uses pull to refresh without a top bar refresh action',

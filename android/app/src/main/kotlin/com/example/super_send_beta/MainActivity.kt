@@ -1,6 +1,7 @@
 package com.supersend.app
 
 import android.Manifest
+import android.bluetooth.BluetoothAdapter
 import android.content.ContentValues
 import android.content.Intent
 import android.database.Cursor
@@ -36,6 +37,9 @@ class MainActivity : FlutterActivity() {
     private var pendingFileResult: MethodChannel.Result? = null
     private val pickFilesRequest = 4207
     private val pickFolderRequest = 4209
+    private val bluetoothEnableRequest = 4210
+    private var pendingBluetoothAction: (() -> Unit)? = null
+    private var pendingBluetoothResult: MethodChannel.Result? = null
     private var pendingFolderResult: MethodChannel.Result? = null
     private val nearbyPermissionRequest = 4208
     private var permissionAction: (() -> Unit)? = null
@@ -181,9 +185,27 @@ class MainActivity : FlutterActivity() {
             else -> arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
         }
         val missing = required.filter { ContextCompat.checkSelfPermission(this, it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
-        if (missing.isEmpty()) action()
+        if (missing.isEmpty()) ensureBluetoothEnabled(result, action)
         else if (permissionResult != null) result.error("PERMISSION_BUSY", "A nearby permission request is already active", null)
-        else { permissionAction = action; permissionResult = result; ActivityCompat.requestPermissions(this, missing.toTypedArray(), nearbyPermissionRequest) }
+        else { permissionAction = { ensureBluetoothEnabled(result, action) }; permissionResult = result; ActivityCompat.requestPermissions(this, missing.toTypedArray(), nearbyPermissionRequest) }
+    }
+
+    private fun ensureBluetoothEnabled(result: MethodChannel.Result, action: () -> Unit) {
+        val adapter = BluetoothAdapter.getDefaultAdapter()
+        if (adapter == null) {
+            result.error("BLUETOOTH_UNAVAILABLE", "This device does not support Bluetooth discovery.", null)
+        } else if (adapter.isEnabled) {
+            action()
+        } else {
+            pendingBluetoothAction = action
+            pendingBluetoothResult = result
+            try { startActivityForResult(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE), bluetoothEnableRequest) }
+            catch (e: Exception) {
+                pendingBluetoothAction = null
+                pendingBluetoothResult = null
+                result.error("BLUETOOTH_ENABLE_FAILED", e.localizedMessage, null)
+            }
+        }
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -344,6 +366,15 @@ class MainActivity : FlutterActivity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == bluetoothEnableRequest) {
+            val callback = pendingBluetoothResult
+            val action = pendingBluetoothAction
+            pendingBluetoothResult = null
+            pendingBluetoothAction = null
+            if (resultCode == RESULT_OK && BluetoothAdapter.getDefaultAdapter()?.isEnabled == true) action?.invoke()
+            else callback?.error("BLUETOOTH_DISABLED", "Bluetooth is needed for nearby device discovery. Enable it and try again.", null)
+            return
+        }
         if (requestCode == pickFolderRequest) {
             val callback = pendingFolderResult ?: return
             pendingFolderResult = null

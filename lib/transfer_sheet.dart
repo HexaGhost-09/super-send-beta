@@ -88,12 +88,16 @@ class _TransferSheetState extends State<TransferSheet> {
           _progress = 1;
           _status = 'Transfer completed.';
           break;
-        case 'error':
+        case 'connectionFailed':
           _connectedEndpoint = null;
           _requestEndpoint = null;
           _sent = false;
           _disconnected = true;
-          _status = 'Disconnected. ${value['message'] as String? ?? 'Connection failed.'} Reconnect to try again.';
+          _status = 'Disconnected. ${value['message'] as String? ?? 'Connection failed.'} Start again to reconnect.';
+          _busy = false;
+          break;
+        case 'error':
+          _status = value['message'] as String? ?? 'Transfer failed.';
           _busy = false;
           break;
         case 'disconnected':

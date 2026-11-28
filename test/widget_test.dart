@@ -31,7 +31,7 @@ void main() {
     await tester.pumpWidget(const SuperSendApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('Apps'), findsOneWidget);
+    expect(find.text('Apps'), findsNWidgets(2));
     expect(find.text('Camera'), findsOneWidget);
     expect(find.text('Gallery'), findsOneWidget);
     expect(find.text('Ready to share?'), findsNothing);

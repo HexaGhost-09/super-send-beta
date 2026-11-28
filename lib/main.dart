@@ -569,6 +569,38 @@ class _MainShellState extends State<MainShell> {
       Text('About', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1)),
       const SizedBox(height: 10),
       _settingsChoice(Icons.info_outline_rounded, 'Version', _appVersion, () => _checkForUpdates()),
+      Container(
+        margin: const EdgeInsets.only(top: 8),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Icon(Icons.system_update_alt_rounded, color: _accent, size: 20),
+            const SizedBox(width: 9),
+            Expanded(child: Text(
+              _updateAvailable ? 'Super Send ${_latestVersion ?? ''} is available' : _updateStatus,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+            )),
+            TextButton(
+              onPressed: _checkingUpdates ? null : () => _checkForUpdates(),
+              child: _checkingUpdates
+                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Text('Check'),
+            ),
+          ]),
+          if (_updateAvailable && _releaseUrl != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () => _openExternal(_releaseUrl!),
+                child: const Text('View update'),
+              ),
+            ),
+        ]),
+      ),
       _settingsChoice(Icons.code_rounded, 'Source code', 'Open GitHub repository', () => _openExternal(_repositoryUrl)),
       _settingsChoice(Icons.bug_report_outlined, 'Report an issue', 'Help improve Super Send', () => _openExternal(_repositoryUrl + '/issues')),
     ],

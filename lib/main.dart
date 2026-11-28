@@ -11,7 +11,7 @@ const _background = Color(0xFF101114);
 const _surface = Color(0xFF1B1D22);
 const _muted = Color(0xFF9A9CA5);
 const _channel = MethodChannel('com.supersend.app/platform');
-const _appVersion = '0.1.1';
+const _appVersion = '0.1.2';
 const _repositoryUrl = 'https://github.com/HexaGhost-09/super-send-beta';
 const _latestReleaseApi = 'https://api.github.com/repos/HexaGhost-09/super-send-beta/releases/latest';
 
@@ -293,6 +293,8 @@ class _MainShellState extends State<MainShell> {
         title: Text(titles[_tab], style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: SafeArea(top: false, child: page),
+      floatingActionButton: _tab == 0 ? _buildTransferActions() : null,
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (index) => setState(() => _tab = index),
@@ -305,6 +307,64 @@ class _MainShellState extends State<MainShell> {
           NavigationDestination(icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings_rounded, color: _accent), label: 'Settings'),
         ],
       ),
+    );
+  }
+
+  Widget _buildTransferActions() => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        FloatingActionButton.extended(
+          heroTag: 'super-send-receive',
+          onPressed: _openReceive,
+          backgroundColor: _surface,
+          foregroundColor: Colors.white,
+          icon: const Icon(Icons.download_rounded),
+          label: const Text('Receive'),
+        ),
+        const SizedBox(height: 12),
+        FloatingActionButton.extended(
+          heroTag: 'super-send-share',
+          onPressed: _quickShare,
+          backgroundColor: _accent,
+          foregroundColor: const Color(0xFF171311),
+          icon: const Icon(Icons.send_rounded),
+          label: const Text('Share'),
+        ),
+      ],
+    ),
+  );
+
+  Future<void> _quickShare() async {
+    if (_pickingFiles) return;
+    setState(() => _pickingFiles = true);
+    try {
+      final result = await _channel.invokeMethod<List<dynamic>>('pickFiles');
+      final picked = (result ?? [])
+          .whereType<Map<dynamic, dynamic>>()
+          .map(_PickedFile.fromMap)
+          .where((file) => file.uri.isNotEmpty)
+          .toList();
+      if (!mounted) return;
+      if (picked.isEmpty) return;
+      _openTransfer(picked
+          .map((file) => <String, String>{'name': file.name, 'uri': file.uri})
+          .toList());
+    } on PlatformException catch (error) {
+      if (mounted) _notice('Could not open files: ${error.message ?? 'Unknown error'}');
+    } finally {
+      if (mounted) setState(() => _pickingFiles = false);
+    }
+  }
+
+  void _openReceive() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: _background,
+      builder: (_) => const TransferSheet(files: []),
     );
   }
 

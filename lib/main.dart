@@ -325,23 +325,30 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  Widget _aboutAction(IconData icon, String title, String subtitle, VoidCallback? onTap, {Widget? trailing}) => ListTile(
-    contentPadding: EdgeInsets.zero,
-    dense: true,
-    onTap: onTap,
-    leading: Icon(icon, color: _accent, size: 21),
-    title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-    subtitle: Text(subtitle, style: const TextStyle(color: _muted, fontSize: 11)),
-    trailing: trailing ?? const Icon(Icons.open_in_new_rounded, color: _muted, size: 17),
+  Widget _aboutAction(IconData icon, String title, String subtitle, VoidCallback? onTap, {Widget? trailing}) => Material(
+    color: Colors.transparent,
+    child: ListTile(
+      contentPadding: EdgeInsets.zero,
+      dense: true,
+      onTap: onTap,
+      leading: Icon(icon, color: _accent, size: 21),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+      subtitle: Text(subtitle, style: const TextStyle(color: _muted, fontSize: 11)),
+      trailing: trailing ?? const Icon(Icons.open_in_new_rounded, color: _muted, size: 17),
+    ),
   );
 
-  Widget _infoTile(IconData icon, String title, String subtitle) => Container(
-    margin: const EdgeInsets.only(bottom: 10),
-    decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(16)),
-    child: ListTile(
-      leading: Icon(icon, color: _accent),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-      subtitle: Text(subtitle, style: const TextStyle(color: _muted, fontSize: 12)),
+  Widget _infoTile(IconData icon, String title, String subtitle) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Material(
+      color: _surface,
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        leading: Icon(icon, color: _accent),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+        subtitle: Text(subtitle, style: const TextStyle(color: _muted, fontSize: 12)),
+      ),
     ),
   );
 

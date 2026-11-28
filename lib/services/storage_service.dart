@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 class DeviceStorage {
   const DeviceStorage({required this.totalBytes, required this.availableBytes, required this.usedBytes});
   final int totalBytes, availableBytes, usedBytes;
-  double get usedFraction => totalBytes <= 0 ? 0 : (usedBytes / totalBytes).clamp(0.0, 1.0);
+  double get usedFraction => totalBytes <= 0 ? 0 : (usedBytes / totalBytes).clamp(0.0, 1.0).toDouble();
   static String formatBytes(int bytes) {
     const gib = 1024 * 1024 * 1024;
     final value = bytes / gib;

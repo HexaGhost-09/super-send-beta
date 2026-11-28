@@ -185,6 +185,24 @@ class _MainShellState extends State<MainShell> {
     }
   }
 
+  Future<void> _browseFolder() async {
+    setState(() => _pickingFiles = true);
+    try {
+      final result = await _channel.invokeMethod<List<dynamic>>('browseFolder');
+      final files = (result ?? []).whereType<Map<dynamic, dynamic>>().map(_PickedFile.fromMap).toList();
+      if (mounted) {
+        setState(() {
+          _files = files;
+          _selectedFiles.clear();
+        });
+      }
+    } on PlatformException catch (error) {
+      if (mounted) _notice('Could not access folder: ${error.message ?? 'Unknown error'}');
+    } finally {
+      if (mounted) setState(() => _pickingFiles = false);
+    }
+  }
+
   Future<void> _pickFiles() async {
     setState(() => _pickingFiles = true);
     try {
@@ -471,13 +489,19 @@ class _MainShellState extends State<MainShell> {
               Text('Browse your files', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
             ]),
             const SizedBox(height: 7),
-            const Text('Choose documents, photos, videos and other files from your device.', style: TextStyle(color: _muted, fontSize: 12, height: 1.4)),
+            const Text('Choose a folder to browse its files inside Super Send. You can also pick individual files.', style: TextStyle(color: _muted, fontSize: 12, height: 1.4)),
             const SizedBox(height: 14),
             SizedBox(width: double.infinity, child: FilledButton.icon(
-              onPressed: _pickingFiles ? null : _pickFiles,
-              icon: _pickingFiles ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.add_rounded),
-              label: Text(_pickingFiles ? 'Opening files…' : 'Select files'),
+              onPressed: _pickingFiles ? null : _browseFolder,
+              icon: _pickingFiles ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.folder_open_rounded),
+              label: Text(_pickingFiles ? 'Opening…' : 'Choose folder'),
               style: FilledButton.styleFrom(backgroundColor: _accent, foregroundColor: const Color(0xFF171311), padding: const EdgeInsets.symmetric(vertical: 13)),
+            )),
+            const SizedBox(height: 8),
+            SizedBox(width: double.infinity, child: OutlinedButton.icon(
+              onPressed: _pickingFiles ? null : _pickFiles,
+              icon: const Icon(Icons.file_open_rounded),
+              label: const Text('Pick individual files'),
             )),
           ]),
         ),
@@ -485,7 +509,7 @@ class _MainShellState extends State<MainShell> {
       Padding(
         padding: const EdgeInsets.fromLTRB(22, 0, 22, 10),
         child: Row(children: [
-          const Text('Selected files', style: TextStyle(fontWeight: FontWeight.w700)),
+          const Text('Files in folder / selected', style: TextStyle(fontWeight: FontWeight.w700)),
           const Spacer(),
           Text('${_files.length} items', style: const TextStyle(color: _muted, fontSize: 12)),
         ]),

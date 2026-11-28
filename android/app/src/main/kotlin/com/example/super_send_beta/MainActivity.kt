@@ -60,6 +60,11 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName).setMethodCallHandler { call, result ->
             when (call.method) {
                 "getInstalledApps" -> try { result.success(loadLaunchableApps()) } catch (e: Exception) { result.error("APP_QUERY_FAILED", e.message, null) }
+                "openUrl" -> try {
+                    val url = call.argument<String>("url")
+                    if (url.isNullOrBlank() || !(url.startsWith("https://") || url.startsWith("http://"))) result.error("INVALID_URL", "A valid web link is required.", null)
+                    else { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))); result.success(true) }
+                } catch (e: Exception) { result.error("OPEN_URL_FAILED", e.localizedMessage, null) }
                 "pickFiles" -> openFilePicker(result)
                 "startReceiving" -> withNearbyPermissions(result) {
                     connectionsClient.startAdvertising(Build.MODEL ?: "Android", serviceId, connectionCallback,

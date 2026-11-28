@@ -10,10 +10,6 @@ on:
   push:
     tags:
       - "v*"
-  workflow_run:
-    workflows: ["CI"]
-    types: [completed]
-    branches: [main]
 
 permissions:
   contents: write
@@ -28,13 +24,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || (github.event_name == 'workflow_run' && 'v0.1.0') || inputs.release_tag }}
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+      RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.release_tag }}
     steps:
       - name: Checkout exact release source
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'push' && github.ref || (github.event_name == 'workflow_run' && github.event.workflow_run.head_sha) || format('refs/tags/{0}', inputs.release_tag) }}
+          ref: ${{ github.event_name == 'push' && github.ref || format('refs/tags/{0}', inputs.release_tag) }}
           fetch-depth: 0
 
       - name: Set up Java
@@ -98,7 +93,7 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event_name == 'push' && github.ref_name || (github.event_name == 'workflow_run' && 'v0.1.0') || inputs.release_tag }}
+          tag_name: ${{ github.event_name == 'push' && github.ref_name || inputs.release_tag }}
           name: ${{ steps.version.outputs.version }}
           generate_release_notes: true
           files: |

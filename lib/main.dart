@@ -465,10 +465,10 @@ class _MainShellState extends State<MainShell> {
             Row(children: [
               ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.asset('assets/branding/app_icon.png', width: 48, height: 48)),
               const SizedBox(width: 12),
-              const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Super Send', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                SizedBox(height: 3),
-                Text('${_tr('Version')} $_appVersion', style: TextStyle(color: _muted, fontSize: 12)),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('Super Send', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 3),
+                Text('${_tr('Version')} $_appVersion', style: const TextStyle(color: _muted, fontSize: 12)),
               ])),
               const Icon(Icons.verified_rounded, color: _accent),
             ]),

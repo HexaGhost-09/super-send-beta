@@ -5,7 +5,6 @@ import '../theme/app_palette.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glass.dart';
 
-/// Splash from the Figma design, using the Super Send logo from the repo.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key, required this.next, this.duration = const Duration(milliseconds: 2200)});
   final WidgetBuilder next;
@@ -59,10 +58,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                 const SizedBox(height: 10),
                 Text('Good things. Shared simply.', style: ts(context, 17, FontWeight.w400, color: p.textSecondary)),
                 const Spacer(flex: 6),
-                GlassCard(
-                  radius: 18,
-                  fillOpacity: .25,
-                  shadowOpacity: 0,
+                GlassCard(radius: 18, fillOpacity: .25, shadowOpacity: 0,
                   padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Icon(Icons.shield_outlined, size: 17, color: p.textTertiary),
@@ -82,24 +78,19 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   }
 
   Widget _glow(double size, Color c, double blur) => IgnorePointer(
-        child: ImageFiltered(
-          imageFilter: ImageFilter.blur(sigmaX: blur / 2, sigmaY: blur / 2),
-          child: Container(width: size, height: size, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
-        ),
-      );
+    child: ImageFiltered(
+      imageFilter: ImageFilter.blur(sigmaX: blur / 2, sigmaY: blur / 2),
+      child: Container(width: size, height: size, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
+    ),
+  );
 
-  Widget _icon(BuildContext context) {
-    return GlassCard(
-      radius: 36,
-      fillOpacity: .28,
-      shadowOpacity: .12,
-      shadowDy: 15,
-      shadowBlur: 32,
-      padding: const EdgeInsets.all(27),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: Image.asset('assets/branding/app_icon.png', width: 79, height: 79, fit: BoxFit.cover),
-      ),
-    );
-  }
+  Widget _icon(BuildContext context) => GlassCard(
+    radius: 36, fillOpacity: .28, shadowOpacity: .12, shadowDy: 15, shadowBlur: 32,
+    padding: const EdgeInsets.all(27),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: Image.asset('assets/branding/app_icon.png', width: 79, height: 79, fit: BoxFit.contain,
+        errorBuilder: (_, __, ___) => const Icon(Icons.swap_horiz_rounded, size: 64)),
+    ),
+  );
 }

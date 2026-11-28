@@ -13,6 +13,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.StatFs
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
@@ -71,6 +72,12 @@ class MainActivity : FlutterActivity() {
             when (call.method) {
                 "getInstalledApps" -> try { result.success(loadLaunchableApps()) } catch (e: Exception) { result.error("APP_QUERY_FAILED", e.message, null) }
                 "getDeviceName" -> try { result.success(deviceDisplayName()) } catch (e: Exception) { result.error("DEVICE_NAME_FAILED", e.message, null) }
+                "getStorageInfo" -> try {
+                    val stats = StatFs(Environment.getDataDirectory().absolutePath)
+                    val total = stats.totalBytes
+                    val available = stats.availableBytes.coerceAtMost(total)
+                    result.success(mapOf("totalBytes" to total, "availableBytes" to available, "usedBytes" to (total - available)))
+                } catch (e: Exception) { result.error("STORAGE_INFO_FAILED", e.localizedMessage, null) }
                 "getAppApk" -> try {
                     val packageName = call.argument<String>("packageName") ?: throw IllegalArgumentException("Missing package name")
                     result.success(collectAppApk(packageName))

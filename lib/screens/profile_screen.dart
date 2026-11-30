@@ -65,7 +65,6 @@ class ProfileScreen extends StatelessWidget {
               onTap: () => showAboutDialog(
                 context: context, applicationName: 'Super Send',
                 applicationVersion: kAppVersion,
-                applicationTagline: 'Private, peer-to-peer sharing.',
               ),
             ),
           ])),

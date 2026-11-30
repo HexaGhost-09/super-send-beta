@@ -2,14 +2,14 @@ name: CI
 
 on:
   push:
-    branches: [main, feature/v0.1.9]
+    branches: [main, feature/v0.1.9, feature/v0.2.0]
 
 permissions:
   contents: read
 
 concurrency:
-  group: super-send-ci
-  cancel-in-progress: false
+  group: super-send-ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
@@ -29,8 +29,8 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Format Dart sources
-        run: dart format .
+      - name: Check Dart formatting
+        run: dart format --output=none --set-exit-if-changed .
 
       - name: Analyze
         run: flutter analyze --no-fatal-infos

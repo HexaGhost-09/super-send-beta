@@ -49,8 +49,10 @@ void main() {
     expect(find.textContaining('This device'), findsOneWidget);
     expect(find.textContaining('80.0 GB of 128 GB used'), findsOneWidget);
 
-    await tester.scrollUntilVisible(find.text('About Super Send'), 400);
-    await tester.tap(find.text('About Super Send'));
+    final aboutRow = find.text('About Super Send');
+    await tester.ensureVisible(aboutRow);
+    await tester.pumpAndSettle();
+    await tester.tap(aboutRow);
     await tester.pumpAndSettle();
     expect(find.text('Super Send'), findsWidgets);
   });

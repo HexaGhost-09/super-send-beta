@@ -1,10 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-
-const _accent = Color(0xFFFF784F);
-const _surface = Color(0xFF1B1D22);
-const _muted = Color(0xFF9A9CA5);
+import 'theme/app_palette.dart';
+import 'widgets/glass.dart';
 const _platform = MethodChannel('com.supersend.app/platform');
 const _events = EventChannel('com.supersend.app/transfer_events');
 

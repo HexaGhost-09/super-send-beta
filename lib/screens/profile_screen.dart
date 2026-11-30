@@ -91,7 +91,9 @@ class _PreferenceRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return ListTile(
+    return Material(
+      color: p.surface,
+      child: ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
       leading: Container(
         width: 34, height: 34,
@@ -105,6 +107,7 @@ class _PreferenceRow extends StatelessWidget {
         Icon(Icons.chevron_right_rounded, color: p.chevron),
       ]),
       onTap: onTap,
+      ),
     );
   }
 }

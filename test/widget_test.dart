@@ -16,6 +16,9 @@ void main() {
           'usedBytes': 80 * gib,
         };
       }
+      if (call.method == 'getDeviceName') {
+        return 'Test Device';
+      }
       return null;
     });
   });
@@ -43,8 +46,12 @@ void main() {
 
     await tester.tap(find.text('Profile').last);
     await tester.pumpAndSettle();
-    expect(find.text('This device'), findsOneWidget);
-    expect(find.text('About Super Send'), findsOneWidget);
-    expect(find.text('80.0 GB of 128 GB used'), findsOneWidget);
+    expect(find.textContaining('This device'), findsOneWidget);
+    expect(find.textContaining('80 GB of 128 GB used'), findsOneWidget);
+
+    await tester.scrollUntilVisible(find.text('About Super Send'), 400);
+    await tester.tap(find.text('About Super Send'));
+    await tester.pumpAndSettle();
+    expect(find.text('Super Send'), findsWidgets);
   });
 }

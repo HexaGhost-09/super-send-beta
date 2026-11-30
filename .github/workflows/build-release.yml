@@ -1,12 +1,20 @@
 name: Build & Release
 
+# Edit the defaults below when preparing the next version.
+# Manual run: Actions -> Build & Release -> Run workflow.
 on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Release tag (for example v0.1.0)"
+        description: "Release tag (must match pubspec.yaml version)"
         required: true
-        default: "v0.1.0"
+        default: "v0.2.0"
+        type: string
+      source_ref:
+        description: "Branch or commit to build"
+        required: true
+        default: "feature/v0.2.0"
+        type: string
   push:
     tags:
       - "v*"
@@ -25,11 +33,12 @@ jobs:
     timeout-minutes: 35
     env:
       RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.release_tag }}
+      SOURCE_REF: ${{ github.event_name == 'push' && github.ref || inputs.source_ref }}
     steps:
-      - name: Checkout exact release source
+      - name: Checkout selected release source
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'push' && github.ref || 'main' }}
+          ref: ${{ env.SOURCE_REF }}
           fetch-depth: 0
 
       - name: Set up Java
@@ -47,40 +56,32 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Generate launcher icons once
-        if: ${{ hashFiles('android/app/src/main/res/.launcher-icons-generated') == '' }}
-        run: |
-          dart run flutter_launcher_icons
-          touch android/app/src/main/res/.launcher-icons-generated
-
-      - name: Commit generated launcher icons
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add android/app/src/main/res ios/Runner/Assets.xcassets/AppIcon.appiconset
-          if ! git diff --cached --quiet; then
-            git commit -m "chore: commit generated launcher icons"
-            git push origin HEAD:main
-          fi
-
-      - name: Verify release source and version
+      - name: Verify release tag and app version
         id: version
+        shell: bash
         run: |
           EXPECTED_VERSION="${RELEASE_TAG#v}"
-          ACTUAL_VERSION="$(sed -n 's/^version: //p' pubspec.yaml | cut -d+ -f1)"
+          ACTUAL_VERSION="$(sed -n 's/^version: //p' pubspec.yaml | cut -d+ -f1 | tr -d '[:space:]')"
           echo "Release tag: $RELEASE_TAG"
+          echo "Source ref: $SOURCE_REF"
           echo "Source commit: $(git rev-parse HEAD)"
           echo "pubspec version: $ACTUAL_VERSION"
-          test "$ACTUAL_VERSION" = "$EXPECTED_VERSION" || {
-            echo "::error::Release tag $RELEASE_TAG does not match pubspec version $ACTUAL_VERSION"
+          if [[ "$ACTUAL_VERSION" != "$EXPECTED_VERSION" ]]; then
+            echo "::error::Tag $RELEASE_TAG does not match pubspec version $ACTUAL_VERSION"
             exit 1
-          }
+          fi
           echo "version=$EXPECTED_VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: Build APK
+      - name: Analyze Dart code
+        run: flutter analyze --no-fatal-infos
+
+      - name: Run tests
+        run: flutter test
+
+      - name: Build release APK
         run: flutter build apk --release
 
-      - name: Build App Bundle
+      - name: Build release App Bundle
         run: flutter build appbundle --release
 
       - name: Name release files
@@ -90,11 +91,22 @@ jobs:
           cp build/app/outputs/flutter-apk/app-release.apk "build/app/outputs/flutter-apk/Super-Send-${VERSION}.apk"
           cp build/app/outputs/bundle/release/app-release.aab "build/app/outputs/bundle/release/Super-Send-${VERSION}.aab"
 
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Super-Send-${{ steps.version.outputs.version }}
+          path: |
+            build/app/outputs/flutter-apk/Super-Send-*.apk
+            build/app/outputs/bundle/release/Super-Send-*.aab
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event_name == 'push' && github.ref_name || inputs.release_tag }}
-          name: ${{ steps.version.outputs.version }}
+          tag_name: ${{ env.RELEASE_TAG }}
+          target_commitish: ${{ env.SOURCE_REF }}
+          name: Super Send ${{ steps.version.outputs.version }}
           generate_release_notes: true
           files: |
             build/app/outputs/flutter-apk/Super-Send-*.apk

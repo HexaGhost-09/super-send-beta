@@ -23,11 +23,11 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
-  Future<void> _pickAndSend() async {
+  Future<void> _pickAndSend({String method = 'pickFiles'}) async {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final picked = await _platform.invokeMethod<List<dynamic>>('pickFiles') ?? [];
+      final picked = await _platform.invokeMethod<List<dynamic>>(method) ?? [];
       if (!mounted || picked.isEmpty) return;
       final files = picked.whereType<Map>().map((item) =>
         item.map((key, value) => MapEntry(key.toString(), value.toString()))
@@ -127,7 +127,7 @@ class _HomeScreenState extends State<HomeScreen> {
           Row(children: [
             Expanded(child: _QuickAction(icon: Icons.link_rounded, label: 'Link', onTap: _showLinkNotice)),
             const SizedBox(width: 10),
-            Expanded(child: _QuickAction(icon: Icons.photo_outlined, label: 'Photo', onTap: _busy ? null : _pickAndSend)),
+            Expanded(child: _QuickAction(icon: Icons.photo_outlined, label: 'Photo', onTap: _busy ? null : () => _pickAndSend(method: 'pickPhotos'))),
             const SizedBox(width: 10),
             Expanded(child: _QuickAction(icon: Icons.description_outlined, label: 'File', onTap: _busy ? null : _pickAndSend)),
             const SizedBox(width: 10),

@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../theme/app_palette.dart';
 import '../widgets/glass.dart';
+import '../transfer_sheet.dart';
+
+const _platform = MethodChannel('com.supersend.app/platform');
 
 class AllSharesScreen extends StatefulWidget {
   const AllSharesScreen({super.key});
@@ -10,6 +14,30 @@ class AllSharesScreen extends StatefulWidget {
 
 class _AllSharesScreenState extends State<AllSharesScreen> {
   int _filter = 0;
+  bool _busy = false;
+
+  Future<void> _addShare() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final picked = await _platform.invokeMethod<List<dynamic>>('pickFiles') ?? [];
+      if (!mounted || picked.isEmpty) return;
+      final files = picked.whereType<Map>().map((item) =>
+        item.map((key, value) => MapEntry(key.toString(), value.toString()))
+      ).toList();
+      if (!mounted || files.isEmpty) return;
+      await showModalBottomSheet<void>(
+        context: context, isScrollControlled: true, backgroundColor: Colors.transparent,
+        builder: (_) => TransferSheet(files: files),
+      );
+    } on PlatformException catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message ?? 'Could not open files.')),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +50,12 @@ class _AllSharesScreenState extends State<AllSharesScreen> {
         children: [
           Text('LIBRARY', style: ts(context, 12, FontWeight.w600, color: p.textSecondary)),
           const SizedBox(height: 7),
-          Text('All Shares', style: ts(context, 34, FontWeight.w700)),
+          Row(children: [
+            Expanded(child: Text('All Shares', style: ts(context, 34, FontWeight.w700))),
+            GlassCard(radius: 28, fillOpacity: .55, shadowOpacity: 0,
+              child: IconButton(tooltip: 'Add share', onPressed: _busy ? null : _addShare,
+                icon: Icon(Icons.add_rounded, color: p.accent, size: 26))),
+          ]),
           const SizedBox(height: 25),
           Container(
             padding: const EdgeInsets.all(4),
@@ -62,9 +95,10 @@ class _AllSharesScreenState extends State<AllSharesScreen> {
                 style: ts(context, 14, FontWeight.w400, color: p.textSecondary)),
             ]),
           ),
-          const SizedBox(height: 18),
-          Center(child: Text('Swipe actions will be available with transfer history.',
-            textAlign: TextAlign.center, style: ts(context, 12, FontWeight.w400, color: p.textTertiary))),
+          if (_busy) ...[
+            const SizedBox(height: 16),
+            const LinearProgressIndicator(minHeight: 2),
+          ],
         ],
       ),
     );

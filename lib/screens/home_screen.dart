@@ -7,7 +7,8 @@ import '../transfer_sheet.dart';
 const _platform = MethodChannel('com.supersend.app/platform');
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.onSeeAll});
+  final VoidCallback? onSeeAll;
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -100,7 +101,7 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 32),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             Text('Recent shares', style: ts(context, 22, FontWeight.w700)),
-            Text('See all', style: ts(context, 14, FontWeight.w600, color: p.accent)),
+            GestureDetector(onTap: widget.onSeeAll, child: Text('See all', style: ts(context, 14, FontWeight.w600, color: p.accent))),
           ]),
           const SizedBox(height: 14),
           GlassCard(

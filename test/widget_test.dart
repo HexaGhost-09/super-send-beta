@@ -45,6 +45,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('This device'), findsOneWidget);
     expect(find.text('About Super Send'), findsOneWidget);
-    expect(find.text('80.0 GB of 128.0 GB used'), findsOneWidget);
+    expect(find.text('80.0 GB of 128 GB used'), findsOneWidget);
   });
 }

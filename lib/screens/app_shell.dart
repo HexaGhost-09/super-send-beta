@@ -19,7 +19,7 @@ class _AppShellState extends State<AppShell> {
       extendBody: true,
       body: AmbientBackground(
         child: Stack(children: [
-          Positioned.fill(child: IndexedStack(index: _i, children: const [HomeScreen(), AllSharesScreen(), ProfileScreen()])),
+          Positioned.fill(child: IndexedStack(index: _i, children: [HomeScreen(onSeeAll: () => setState(() => _i = 1)), const AllSharesScreen(), const ProfileScreen()])),
           Positioned(
             left: 20,
             right: 20,

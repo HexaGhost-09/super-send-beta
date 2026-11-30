@@ -88,6 +88,7 @@ class MainActivity : FlutterActivity() {
                     else { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))); result.success(true) }
                 } catch (e: Exception) { result.error("OPEN_URL_FAILED", e.localizedMessage, null) }
                 "pickFiles" -> openFilePicker(result)
+                "pickPhotos" -> openFilePicker(result, "image/*")
                 "browseFolder" -> openOrListFolder(result)
                 "startReceiving" -> withNearbyPermissions(result) {
                     connectionsClient.startAdvertising(deviceDisplayName(), serviceId, connectionCallback,
@@ -184,10 +185,10 @@ class MainActivity : FlutterActivity() {
             .map { fileDetails(it.uri) + mapOf("isDirectory" to false) }
     }
 
-    private fun openFilePicker(result: MethodChannel.Result) {
+    private fun openFilePicker(result: MethodChannel.Result, mimeType: String = "*/*") {
         if (pendingFileResult != null) { result.error("PICKER_BUSY", "A file picker is already open", null); return }
         pendingFileResult = result
-        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "*/*"; putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true) }
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = mimeType; putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true) }
         try { startActivityForResult(intent, pickFilesRequest) } catch (e: Exception) { pendingFileResult = null; result.error("PICKER_UNAVAILABLE", e.message, null) }
     }
 

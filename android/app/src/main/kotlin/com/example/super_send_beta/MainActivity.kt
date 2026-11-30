@@ -87,7 +87,8 @@ class MainActivity : FlutterActivity() {
                     if (url.isNullOrBlank() || !(url.startsWith("https://") || url.startsWith("http://"))) result.error("INVALID_URL", "A valid web link is required.", null)
                     else { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))); result.success(true) }
                 } catch (e: Exception) { result.error("OPEN_URL_FAILED", e.localizedMessage, null) }
-                "pickFiles" -> openFilePicker(result)\n                "pickPhotos" -> openFilePicker(result, "image/*")
+                "pickFiles" -> openFilePicker(result)
+                "pickPhotos" -> openFilePicker(result, "image/*")
                 "browseFolder" -> openOrListFolder(result)
                 "startReceiving" -> withNearbyPermissions(result) {
                     connectionsClient.startAdvertising(deviceDisplayName(), serviceId, connectionCallback,

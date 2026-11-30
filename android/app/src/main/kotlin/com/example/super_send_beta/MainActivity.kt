@@ -139,8 +139,9 @@ class MainActivity : FlutterActivity() {
         val prefs = getSharedPreferences("super_send_identity", MODE_PRIVATE)
         val existing = prefs.getString("device_name", null)
         if (!existing.isNullOrBlank()) return existing
-        val names = listOf("Falcon", "Nova", "Pixel", "Comet", "Raven", "Orion", "Cobra", "Echo", "Atlas", "Phoenix")
-        val generated = "${names.random()}#${(1000..9999).random()}"
+        val first = listOf("Nova", "Silent", "Swift", "Cosmic", "Silver", "Arctic", "Lunar", "Velvet", "Solar", "Rapid", "Misty", "Neon")
+        val second = listOf("Falcon", "Raven", "Comet", "Orion", "Atlas", "Cobra", "Phoenix", "Voyager", "Pioneer", "Drifter", "Sparrow", "Cipher")
+        val generated = "${first.random()}${second.random()}-${(1000..9999).random()}"
         prefs.edit().putString("device_name", generated).apply()
         return generated
     }

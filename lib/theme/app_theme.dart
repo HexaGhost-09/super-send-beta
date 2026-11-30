@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'app_palette.dart';
 
 const String kAppName = 'Super Send';
-const String kAppVersion = 'v0.2.0';
+const String kAppVersion = 'v0.2.1';
 
 class AppTheme {
   static ThemeData get light => _build(Brightness.light, AppPalette.light);
@@ -11,8 +11,6 @@ class AppTheme {
   static ThemeData _build(Brightness b, AppPalette p) => ThemeData(
     useMaterial3: true,
     brightness: b,
-    // Inter is bundled under its open font licence. SF Pro is not embedded:
-    // Apple's licence restricts it to Apple-platform UI mockups.
     fontFamily: 'Inter',
     textTheme: const TextTheme(
       displayLarge: TextStyle(fontWeight: FontWeight.w700, letterSpacing: -1.1),
@@ -34,10 +32,7 @@ class AppTheme {
     scaffoldBackgroundColor: p.background,
     colorScheme: ColorScheme.fromSeed(seedColor: p.accent, brightness: b)
         .copyWith(primary: p.accent, secondary: p.accentEnd, error: p.danger),
-    inputDecorationTheme: InputDecorationTheme(
-      border: InputBorder.none,
-      hintStyle: TextStyle(color: p.textSecondary),
-    ),
+    inputDecorationTheme: InputDecorationTheme(border: InputBorder.none, hintStyle: TextStyle(color: p.textSecondary)),
     extensions: [p],
   );
 }

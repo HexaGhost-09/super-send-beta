@@ -335,13 +335,21 @@ class MainActivity : FlutterActivity() {
                 payload.setFileName(name)
                 outgoingDescriptors[payload.id] = descriptor
                 val metadata = Payload.fromBytes("${payload.id}:$name".toByteArray(Charsets.UTF_8))
-                connectionsClient.sendPayload(endpointId, metadata).addOnFailureListener {
-                    emit(mapOf("event" to "error", "message" to "Could not send file details for $name: ${it.localizedMessage}"))
-                }
-                connectionsClient.sendPayload(endpointId, payload).addOnFailureListener {
-                    outgoingDescriptors.remove(payload.id)?.close()
-                    emit(mapOf("event" to "error", "message" to "Could not send $name: ${it.localizedMessage}"))
-                }
+                // Send the filename metadata first. Only enqueue the file payload after
+                // Nearby confirms the metadata payload was accepted, so the receiver can
+                // associate the incoming file with its real filename reliably.
+                connectionsClient.sendPayload(endpointId, metadata)
+                    .addOnSuccessListener {
+                        connectionsClient.sendPayload(endpointId, payload)
+                            .addOnFailureListener { error ->
+                                outgoingDescriptors.remove(payload.id)?.close()
+                                emit(mapOf("event" to "error", "message" to "Could not send $name: ${error.localizedMessage}"))
+                            }
+                    }
+                    .addOnFailureListener { error ->
+                        outgoingDescriptors.remove(payload.id)?.close()
+                        emit(mapOf("event" to "error", "message" to "Could not send file details for $name: ${error.localizedMessage}"))
+                    }
                 count++
             }
             result.success(count)

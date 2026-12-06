@@ -97,6 +97,7 @@ class _TransferSheetState extends State<TransferSheet> {
         case 'error':
           _status = value['message'] as String? ?? 'Transfer failed.';
           _busy = false;
+          _sent = false;
           break;
         case 'disconnected':
           _connectedEndpoint = null;
@@ -123,11 +124,15 @@ class _TransferSheetState extends State<TransferSheet> {
     } on PlatformException catch (e) {
       if (mounted) setState(() {
         _busy = false;
-        _connectedEndpoint = null;
-        _requestEndpoint = null;
         _sent = false;
-        _disconnected = true;
-        _status = 'Disconnected. ${e.message ?? 'Could not start nearby sharing.'} Start again to reconnect.';
+        if (method != 'sendFiles') {
+          _connectedEndpoint = null;
+          _requestEndpoint = null;
+          _disconnected = true;
+          _status = 'Disconnected. ${e.message ?? 'Could not start nearby sharing.'} Start again to reconnect.';
+        } else {
+          _status = e.message ?? 'Could not send the selected files. Try again.';
+        }
       });
     }
   }
@@ -456,6 +461,22 @@ class _TransferSheetState extends State<TransferSheet> {
                 const SizedBox(height: 10),
                 Text('${widget.files.length} file(s) queued',
                   style: ts(context, 12, FontWeight.w500, color: p.textSecondary)),
+                if (!_sent) ...[
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: _busy ? null : _sendFiles,
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: const Text('Retry sending'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: p.accent,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                    ),
+                  ),
+                ],
               ],
               const SizedBox(height: 18),
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

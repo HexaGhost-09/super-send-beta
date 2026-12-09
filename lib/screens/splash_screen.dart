@@ -42,37 +42,63 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     final p = context.palette;
     final fade = CurvedAnimation(parent: _c, curve: Curves.easeOut);
     return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [p.splashTop, p.splashBottom])),
-        child: Stack(children: [
-          Positioned(left: -180, top: 100, child: _glow(500, context.isDark ? const Color(0xFF1E3E8A) : const Color(0xFF9CC8FF), 100)),
-          Positioned(right: -187, top: 400, child: _glow(400, context.isDark ? const Color(0xFF3B2F8F) : const Color(0xFFB5A8F7), 100)),
-          SafeArea(
-            child: FadeTransition(
-              opacity: fade,
-              child: Column(children: [
-                const Spacer(flex: 5),
-                _icon(context),
-                const SizedBox(height: 28),
-                Text(kAppName, style: ts(context, 34, FontWeight.w700)),
-                const SizedBox(height: 10),
-                Text('Good things. Shared simply.', style: ts(context, 17, FontWeight.w400, color: p.textSecondary)),
-                const Spacer(flex: 6),
-                GlassCard(radius: 18, fillOpacity: .25, shadowOpacity: 0,
-                  padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.shield_outlined, size: 17, color: p.textTertiary),
-                    const SizedBox(width: 8),
-                    Text('Private by design', style: ts(context, 13, FontWeight.w500, color: p.textTertiary)),
-                  ]),
-                ),
-                const SizedBox(height: 18),
-                Text('Made for your everyday', style: ts(context, 13, FontWeight.w400, color: p.textTertiary)),
-                const SizedBox(height: 40),
-              ]),
+      backgroundColor: p.splashTop,
+      body: SizedBox.expand(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [p.splashTop, p.splashBottom],
             ),
           ),
-        ]),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Positioned(left: -180, top: 100, child: _glow(500, context.isDark ? const Color(0xFF1E3E8A) : const Color(0xFF9CC8FF), 100)),
+              Positioned(right: -187, top: 400, child: _glow(400, context.isDark ? const Color(0xFF3B2F8F) : const Color(0xFFB5A8F7), 100)),
+              SafeArea(
+                child: FadeTransition(
+                  opacity: fade,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        const Spacer(flex: 5),
+                        _icon(context),
+                        const SizedBox(height: 28),
+                        Text(kAppName, textAlign: TextAlign.center, style: ts(context, 34, FontWeight.w700)),
+                        const SizedBox(height: 10),
+                        Text(
+                          'Good things. Shared simply.',
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          style: ts(context, 17, FontWeight.w400, color: p.textSecondary),
+                        ),
+                        const Spacer(flex: 6),
+                        GlassCard(
+                          radius: 18,
+                          fillOpacity: .25,
+                          shadowOpacity: 0,
+                          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Icon(Icons.shield_outlined, size: 17, color: p.textTertiary),
+                            const SizedBox(width: 8),
+                            Text('Private by design', style: ts(context, 13, FontWeight.w500, color: p.textTertiary)),
+                          ]),
+                        ),
+                        const SizedBox(height: 18),
+                        Text('Made for your everyday', textAlign: TextAlign.center, style: ts(context, 13, FontWeight.w400, color: p.textTertiary)),
+                        const SizedBox(height: 40),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

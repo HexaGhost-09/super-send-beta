@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'app_palette.dart';
 
 const String kAppName = 'Super Send';
-const String kAppVersion = 'v0.2.1';
+const String kAppVersion = 'v0.2.3';
 
 class AppTheme {
   static ThemeData get light => _build(Brightness.light, AppPalette.light);
@@ -29,7 +29,7 @@ class AppTheme {
       labelMedium: TextStyle(fontWeight: FontWeight.w500),
       labelSmall: TextStyle(fontWeight: FontWeight.w500),
     ),
-    scaffoldBackgroundColor: p.background,
+    scaffoldBackgroundColor: p.splashTop,
     colorScheme: ColorScheme.fromSeed(seedColor: p.accent, brightness: b)
         .copyWith(primary: p.accent, secondary: p.accentEnd, error: p.danger),
     inputDecorationTheme: InputDecorationTheme(border: InputBorder.none, hintStyle: TextStyle(color: p.textSecondary)),

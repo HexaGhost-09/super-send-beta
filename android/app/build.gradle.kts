@@ -7,7 +7,6 @@ plugins {
 dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.documentfile:documentfile:1.0.1")
-    implementation("com.google.android.gms:play-services-nearby:19.3.0")
 }
 
 android {

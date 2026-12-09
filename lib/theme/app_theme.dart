@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'app_palette.dart';
 
 const String kAppName = 'Super Send';
-const String kAppVersion = 'v0.2.3';
+const String kAppVersion = 'v0.2.4';
 
 class AppTheme {
   static ThemeData get light => _build(Brightness.light, AppPalette.light);
